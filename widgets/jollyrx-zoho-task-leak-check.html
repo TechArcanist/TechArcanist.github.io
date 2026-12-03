@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault record to public store</title>
+<style>
+html,body{margin:0;background:#0e182c;color:#e8eef7;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+.w{padding:12px 14px;max-width:1100px;margin:0 auto;background:#0e182c}
+.w.fs{max-width:none;height:100vh;overflow:auto;padding:14px 20px}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+h1{font-size:17px;margin:0 0 4px}.sub{color:#a9b8cc;font-size:13.5px;margin:0 0 8px}
+h2{font-size:14px;margin:0 0 8px;color:#e8eef7}
+.card{background:#13213a;border:1px solid #23395c;border-radius:12px;padding:10px;min-width:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.btn{background:#1b2c4a;color:#e8eef7;border:1px solid #2b4366;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.btn:hover,.btn.on{border-color:#ff8a3d}.btn.on{background:#2a2a3a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.f{margin-bottom:4px;min-width:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.f label{display:block;font:11.5px ui-monospace,Consolas,monospace;color:#cfe0f5}
+.f input[type=text]{width:100%;background:#0f1b31;color:#e8eef7;border:1px solid #2b4366;border-radius:6px;padding:3px 6px;font:12.5px system-ui,sans-serif}
+.grp{border-radius:9px;padding:6px 8px;margin-bottom:6px}
+.conf{background:#2a1622;border:1px solid #ff6b6b}.pub{background:#12291f;border:1px solid #66e3b0}
+.tag{font-size:11.5px;font-weight:700;letter-spacing:.04em;margin-bottom:5px}
+.conf .tag{color:#ff6b6b}.pub .tag{color:#66e3b0}
+label.ck{display:flex;align-items:center;gap:6px;font-size:13.5px;color:#cfe0f5;margin:4px 0}
+.term{background:#060c18;border:1px solid #1f3352;border-radius:8px;padding:8px 10px;font:11.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#cfe0f5;margin:0 0 8px}
+.k{color:#ff8a3d}.dim{color:#6b7f96}.ok{color:#66e3b0}.bad{color:#ff6b6b}.warn{color:#ffd24a}
+.store{background:#f4f7fb;color:#13213a;border-radius:10px;padding:8px 10px}
+.store .nid{font:800 17px system-ui,sans-serif;color:#0e3a8a}
+.store .sp{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+.store .sp span{background:#e3ebf7;border-radius:6px;padding:1px 6px;font-size:11.5px}
+.store .rfq{display:inline-block;background:#1463d6;color:#fff;border-radius:6px;padding:5px 12px;font:600 13px system-ui,sans-serif}
+.say{background:#0f1b31;border:1px solid #23395c;border-radius:10px;padding:7px 10px;font-size:13px}
+mark{background:#ff6b6b;color:#0e182c;border-radius:3px;padding:0 2px}
+</style></head><body><div class="w" id="wrap">
+<div class="top"><div><h1>A vault record and what the public store gets from it</h1>
+<p class="sub">Same rules as the sync script and the store code. Change any field and watch the leak check.</p></div>
+<button class="btn" id="fsb" aria-label="Show full screen. Press Escape to exit.">Full screen</button></div>
+<div class="row"><span id="plants" class="row" style="margin:0"></span><label class="ck"><input type="checkbox" id="mol" checked> Molecule in the description (as built, line 10)</label></div>
+<div class="grid">
+<div class="card"><h2>Zoho Creator: Plant_Vault record</h2>
+<div class="grp conf"><div class="tag">CONFIDENTIAL (never read by the sync)</div><div id="fc"></div></div>
+<div class="grp pub"><div class="tag">PUBLIC SPECS</div><div id="fp" class="two"></div></div>
+<label class="ck"><input type="checkbox" id="pts" checked> Publish_To_Store</label>
+</div>
+<div class="card"><h2>Zoho Commerce: what the sync sends</h2>
+<div class="term" id="out"></div>
+<h2>Product page on the store</h2>
+<div id="store"></div>
+</div>
+</div>
+<div class="say" id="say" style="margin-top:8px"></div>
+</div>
+<script>
+(function(){
+var PLANTS=[
+{Node_ID:'NODE-BD-01',Real_Plant_Name:'Aravali Lifesciences Unit II (FICTIONAL)',Factory_Address:'Plot 14, Fictional Pharma Park, Baddi, Himachal Pradesh 173205',License_No:'HP-MFG-DUMMY-0001',Molecule:'Paracetamol 500 mg',Dosage_Form:'Tablet',Certification:'WHO-GMP',MOQ:'100000'},
+{Node_ID:'NODE-GJ-02',Real_Plant_Name:'Sabarmati Formulations Pvt Ltd (FICTIONAL)',Factory_Address:'Survey 77, Demo Industrial Estate, Ahmedabad, Gujarat 382445',License_No:'GJ-MFG-DUMMY-0002',Molecule:'Amoxicillin 250 mg',Dosage_Form:'Capsule',Certification:'Schedule M',MOQ:'50000'},
+{Node_ID:'NODE-SK-03',Real_Plant_Name:'Teesta Biopharma Plant 3 (FICTIONAL)',Factory_Address:'Block C, Sample SEZ, Rangpo, Sikkim 737132',License_No:'SK-MFG-DUMMY-0003',Molecule:'Ondansetron 2 mg/ml',Dosage_Form:'Injection',Certification:'WHO-GMP',MOQ:'20000'}];
+var CONF=['Real_Plant_Name','Factory_Address','License_No'],PUB=['Node_ID','Molecule','Dosage_Form','Certification','MOQ'];
+var cur=0,rec={};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fields(id,list){$(id).innerHTML=list.map(function(k){return '<div class="f"><label for="i_'+k+'">'+k+'</label><input type="text" id="i_'+k+'" data-k="'+k+'"></div>'}).join('')}
+fields('fc',CONF);fields('fp',PUB);
+function load(i){cur=i;rec=JSON.parse(JSON.stringify(PLANTS[i]));CONF.concat(PUB).forEach(function(k){$('i_'+k).value=rec[k]});
+  Array.prototype.forEach.call($('plants').children,function(b,j){b.classList.toggle('on',j===i)});draw()}
+$('plants').innerHTML=PLANTS.map(function(p,i){return '<button class="btn" data-i="'+i+'">'+p.Node_ID+'</button>'}).join('')+'<button class="btn" id="rs">Reset</button>';
+Array.prototype.forEach.call($('plants').querySelectorAll('[data-i]'),function(b){b.onclick=function(){load(+b.getAttribute('data-i'))}});
+$('rs').onclick=function(){load(cur)};
+document.querySelectorAll('input[data-k]').forEach(function(el){el.oninput=function(){rec[el.getAttribute('data-k')]=el.value;draw()}});
+$('pts').onchange=draw;$('mol').onchange=draw;
+function fmtIN(v){var n=Number(String(v).replace(/[^0-9.]/g,''));return isFinite(n)&&String(v).trim()!==''?n.toLocaleString('en-IN'):esc(v)}
+function draw(){
+  if(!$('pts').checked){$('out').innerHTML='<span class="dim">Publish_To_Store is off: the sync script stops at line 5 and sends nothing.</span>';
+    $('store').innerHTML='<div class="store"><span class="dim">No new product. A product that was already synced stays on the store (a known limitation).</span></div>';
+    $('say').innerHTML='<span class="warn">Nothing sent.</span> Unticking the switch does not remove an existing product from Commerce.';return}
+  var name=rec.Node_ID+' | '+rec.Dosage_Form+' | '+rec.Certification;
+  var desc='Node: '+rec.Node_ID+($('mol').checked?' | Molecule: '+rec.Molecule:'')+' | Dosage Form: '+rec.Dosage_Form+' | Certification: '+rec.Certification+' | MOQ: '+rec.MOQ+' units';
+  var pub=[['name',name],['sku',rec.Node_ID],['rate','0'],['hide_price','true'],['hide_add_to_cart','true'],['description',desc],['popup: Node_ID_Text',rec.Node_ID]];
+  var leaks=[];
+  CONF.forEach(function(k){var v=(rec[k]||'').trim();if(v.length<3)return;pub.forEach(function(p){if(p[1].toLowerCase().indexOf(v.toLowerCase())!==-1)leaks.push([k,p[0],v])})});
+  function hl(t){var h=esc(t);leaks.forEach(function(l){var v=esc(l[2]);var i=h.toLowerCase().indexOf(v.toLowerCase());if(i!==-1)h=h.slice(0,i)+'<mark>'+h.slice(i,i+v.length)+'</mark>'+h.slice(i+v.length)});return h}
+  $('out').innerHTML=pub.map(function(p){return '<span class="k">'+esc(p[0])+'</span>  '+hl(p[1])}).join('\n');
+  var spec=$('mol').checked?'<span>Molecule: '+hl(rec.Molecule)+'</span>':'';
+  $('store').innerHTML='<div class="store"><div class="nid">'+hl(rec.Node_ID)+'</div><div class="sp">'+spec+'<span>Form: '+hl(rec.Dosage_Form)+'</span><span>'+hl(rec.Certification)+'</span><span>MOQ: '+fmtIN(rec.MOQ)+' units</span></div><span class="rfq">Request Quote (RFQ)</span> <span class="dim" style="color:#6b7f96;font-size:12.5px">no price, no cart</span></div>';
+  if(!leaks.length){$('say').innerHTML='<span class="ok">Leak check: 0 confidential values</span> in '+pub.length+' public values.'}
+  else{$('say').innerHTML='<span class="bad">Leak check: '+leaks.length+' found.</span> '+leaks.map(function(l){return esc(l[0])+' appears in '+esc(l[1])}).join('; ')+'. The sync never reads the confidential fields, so a leak can only happen when the same text is typed into a public field.'}
+}
+load(0);
+(function(){
+  var W=$('wrap'),B=$('fsb'),pseudo=false;
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function on(p){W.classList.add('fs');if(p){W.style.position='fixed';W.style.inset='0';W.style.zIndex='99';pseudo=true}B.textContent='Exit full screen'}
+  function off(){W.classList.remove('fs');W.style.position='';W.style.inset='';W.style.zIndex='';pseudo=false;B.textContent='Full screen'}
+  B.onclick=function(){
+    if(W.classList.contains('fs')){if(isFs())(document.exitFullscreen||document.webkitExitFullscreen).call(document);off();return}
+    var f=W.requestFullscreen||W.webkitRequestFullscreen;
+    if(f){try{var r=f.call(W);if(r&&r.then)r.then(function(){on(false)},function(){on(true)});else on(false)}catch(e){on(true)}}else on(true)};
+  document.addEventListener('fullscreenchange',function(){if(!isFs()&&!pseudo)off()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pseudo)off()});
+})();
+})();
+</script>
+</body></html>
