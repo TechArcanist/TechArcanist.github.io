@@ -16,6 +16,14 @@
   var tg = $('#nav-tg'), nav = $('#nav');
   tg && tg.addEventListener('click', function () { tg.setAttribute('aria-expanded', nav.classList.toggle('open')); });
 
+  // wide tables (3+ columns): label each cell with its column head, so phones can show each row as a card
+  $$('.prose .table-wrap table').forEach(function (t) {
+    var h = t.rows[0]; if (!h || h.cells.length < 3 || t.rows.length < 2) return;
+    var heads = [].map.call(h.cells, function (c) { return c.textContent.trim(); });
+    t.classList.add('stackable');
+    [].slice.call(t.rows, 1).forEach(function (r) { [].forEach.call(r.cells, function (c, i) { if (heads[i]) c.setAttribute('data-label', heads[i]); }); });
+  });
+
   // reader chapter list
   var rt = $('#rd-tg'), rn = $('#rd-nav');
   rt && rt.addEventListener('click', function () { rn.classList.toggle('open'); });
