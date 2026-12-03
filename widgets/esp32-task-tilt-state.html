@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tilt and faults to the system state</title>
+<style>
+html,body{margin:0;background:#0e182c;color:#e8eef7;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+.w{padding:12px 14px;max-width:1100px;margin:0 auto;background:#0e182c}
+.w.fs{max-width:none;height:100vh;overflow:auto;padding:14px 20px}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+h1{font-size:18px;margin:0 0 4px}.sub{color:#a9b8cc;font-size:14px;margin:0 0 10px}
+.card{background:#13213a;border:1px solid #23395c;border-radius:12px;padding:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.btn{background:#1b2c4a;color:#e8eef7;border:1px solid #2b4366;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.btn:hover,.btn.on{border-color:#ff8a3d}
+label.ck{display:flex;align-items:center;gap:6px;font-size:14px;color:#cfe0f5}
+input[type=range]{width:100%;accent-color:#ff8a3d}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:start}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.say{background:#0f1b31;border:1px solid #23395c;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:14px}
+.term{background:#060c18;border:1px solid #1f3352;border-radius:8px;padding:8px 10px;font:12.5px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#cfe0f5;margin-top:8px}
+.ok{color:#66e3b0}.bad{color:#ff6b6b}.warn{color:#ffd24a}.dim{color:#6b7f96}.or{color:#ff8a3d}
+.sts{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.st{padding:5px 12px;border-radius:8px;border:1px solid #2b4366;color:#6b7f96;font:700 13px system-ui,sans-serif}
+.st.on[data-s=INIT]{background:#7f93ad;color:#0e182c;border-color:#7f93ad}.st.on[data-s=RUN]{background:#66e3b0;color:#0e182c;border-color:#66e3b0}
+.st.on[data-s=DEGRADED]{background:#ffd24a;color:#0e182c;border-color:#ffd24a}.st.on[data-s=SAFE]{background:#ff6b6b;color:#0e182c;border-color:#ff6b6b}
+table{border-collapse:collapse;width:100%;font-size:13px}td{padding:3px 6px;border-bottom:1px solid #1f3352}
+td.b{font-family:ui-monospace,Consolas,monospace;color:#a9b8cc}tr.on td{color:#0e182c;background:#ffd24a}tr.on.k td{background:#ff6b6b}
+</style></head><body><div class="w" id="wrap">
+<div class="top"><div><h1>Tilt the board, break things, watch the fault manager decide</h1>
+<p class="sub">A copy of the Control task logic (lines 317 to 351) running every 20 ms here in the page. Tilt above 45° is critical; GPS and WiFi faults are not.</p></div>
+<button class="btn" id="fsb" aria-label="Show full screen. Press Escape to exit.">Full screen</button></div>
+<div class="grid">
+<div class="card">
+<div class="row" style="justify-content:space-between"><span>roll: <b id="rv" class="or"></b></span><span>pitch: <b id="pv" class="or"></b></span></div>
+<input type="range" id="roll" min="-90" max="90" step="1" value="0" aria-label="roll in degrees">
+<input type="range" id="pitch" min="-90" max="90" step="1" value="0" aria-label="pitch in degrees">
+<svg id="brd" viewBox="0 0 300 150" role="img" aria-label="The board seen from the side, tilted by roll"></svg>
+<div class="row"><button class="btn" id="t60">Tilt to 60°</button><button class="btn" id="t0">Back to flat</button><button class="btn" id="rst">Restart (boot)</button></div>
+<label class="ck"><input type="checkbox" id="gps"> GPS has no fix (GPS_NOFIX)</label>
+<label class="ck"><input type="checkbox" id="wifi"> WiFi link down (WIFI)</label>
+<label class="ck"><input type="checkbox" id="stall"> Sensor task stops beating (TASK_STALL after 300 ms)</label>
+<div class="term" id="acc"></div>
+</div>
+<div class="card">
+<div class="sts" id="sts"></div>
+<div id="cnt" class="say" style="margin:0 0 8px"></div>
+<table id="bits"></table>
+<svg id="tl" viewBox="0 0 520 80" role="img" aria-label="The state over the last 15 seconds" style="margin-top:8px"></svg>
+<div class="term" id="log" style="height:96px;overflow:auto"></div>
+</div>
+</div>
+</div>
+<script>
+(function(){
+var BITS=[['IMU_COMM',1,1],['IMU_RANGE',2,1],['GPS_TIMEOUT',4,0],['GPS_NOFIX',8,0],['TILT',16,1],['WIFI',32,0],['TASK_STALL',64,1]],CRIT=1|2|16|64,NAMES=['INIT','RUN','DEGRADED','SAFE'];
+var S,hist=[],logs=[];
+function boot(){S={t:0,st:'INIT',clean:0,f:0,prev:0,hb:0,lastHb:0,lastCh:0,ang:0,dir:1};hist=[];logs=[];add('[BOOT]  tasks created: Sensor(p3) Control(p2) Comms(p1)')}
+function $(i){return document.getElementById(i)}
+function hx(v){return '0x'+('0'+v.toString(16).toUpperCase()).slice(-2)}
+function add(t){logs.push(t);if(logs.length>40)logs.shift()}
+function sensors(){var r=+$('roll').value*Math.PI/180,p=+$('pitch').value*Math.PI/180;
+  var ax=-Math.sin(p),ay=Math.cos(p)*Math.sin(r),az=Math.cos(p)*Math.cos(r);
+  var roll=Math.atan2(ay,az)*57.2958,pitch=Math.atan2(-ax,Math.sqrt(ay*ay+az*az))*57.2958;
+  return {ax:ax,ay:ay,az:az,roll:roll,pitch:pitch}}
+function set(b,on){if(on)S.f|=b;else S.f&=~b}
+function step(){
+  var now=S.t;
+  if(!$('stall').checked){S.hb++}
+  if(S.hb!==S.lastHb){S.lastHb=S.hb;S.lastCh=now}
+  set(64,now-S.lastCh>300);
+  var m=sensors(),tilt=Math.max(Math.abs(m.roll),Math.abs(m.pitch));
+  if(!$('stall').checked)S.m=m;
+  if(!S.m)S.m=m;
+  tilt=Math.max(Math.abs(S.m.roll),Math.abs(S.m.pitch));
+  set(16,tilt>45);set(8,$('gps').checked);set(32,$('wifi').checked);
+  var crit=(S.f&CRIT)!==0;
+  if(S.st==='INIT'){if(now>2000&&!crit)S.st='RUN'}
+  else if(S.st==='SAFE'){if(crit)S.clean=0;else{if(!S.clean)S.clean=now;if(now-S.clean>3000)S.st='RUN'}}
+  else{if(crit){S.st='SAFE';S.clean=0}else S.st=S.f?'DEGRADED':'RUN'}
+  if(S.st!=='SAFE'){S.ang+=S.dir*0.5;if(S.ang>=180){S.ang=180;S.dir=-1}if(S.ang<=0){S.ang=0;S.dir=1}}
+  if(S.f!==S.prev){add('[FAULT] t='+now+' ms  '+hx(S.prev)+' -> '+hx(S.f)+'  state='+S.st);S.prev=S.f}
+  S.t+=20;
+  if(S.t%100===0){hist.push(S.st);if(hist.length>150)hist.shift()}
+}
+function draw(){
+  var m=S.m||sensors(),r=+$('roll').value;$('rv').textContent=r+'°';$('pv').textContent=$('pitch').value+'°';
+  var a=-r*Math.PI/180,cx=150,cy=82,L=110,c=Math.cos(a),s=Math.sin(a),tilt=Math.max(Math.abs(m.roll),Math.abs(m.pitch));
+  var g='<line x1="20" y1="132" x2="280" y2="132" stroke="#23395c" stroke-width="2"/>';
+  g+='<g transform="translate('+cx+' '+cy+') rotate('+(-r)+')"><rect x="-'+L+'" y="-9" width="'+(2*L)+'" height="18" rx="4" fill="#1b2c4a" stroke="'+(tilt>45?'#ff6b6b':'#ff8a3d')+'" stroke-width="2"/><text x="0" y="5" text-anchor="middle" font-size="11" fill="#e8eef7">ESP32 + MPU6050</text><line x1="0" y1="-9" x2="0" y2="-44" stroke="#5ab4ff" stroke-width="2"/><text x="6" y="-36" font-size="11" fill="#5ab4ff">z</text></g>';
+  g+='<text x="20" y="22" font-size="12" fill="#a9b8cc">tilt = larger of |roll| and |pitch| = '+tilt.toFixed(1)+'° (limit 45°)</text>';
+  $('brd').innerHTML=g;
+  $('acc').innerHTML='<span class="dim">accelerometer (g), what the MPU6050 would read</span>\nax '+m.ax.toFixed(2)+'  ay '+m.ay.toFixed(2)+'  az '+m.az.toFixed(2)+
+   '\n<span class="dim">line 215</span> roll  = atan2(ay, az) × 57.2958 = atan2('+m.ay.toFixed(2)+', '+m.az.toFixed(2)+') × 57.2958 = <span class="or">'+m.roll.toFixed(1)+'°</span>'+
+   '\n<span class="dim">line 216</span> pitch = atan2(-ax, √(ay² + az²)) × 57.2958 = <span class="or">'+m.pitch.toFixed(1)+'°</span>'+
+   '\n<span class="dim">line 378</span> TILT = '+tilt.toFixed(1)+' &gt; 45 is <span class="'+(tilt>45?'bad':'ok')+'">'+(tilt>45)+'</span>';
+  $('sts').innerHTML=NAMES.map(function(n){return '<span class="st'+(n===S.st?' on':'')+'" data-s="'+n+'">'+n+'</span>'}).join('');
+  var crit=(S.f&CRIT)!==0,txt;
+  if(S.st==='INIT')txt='INIT: waiting '+Math.max(0,(2000-S.t)/1000).toFixed(1)+' s more'+(crit?' (and a critical fault must clear first)':'')+' before RUN.';
+  else if(S.st==='SAFE')txt=crit?'<span class="bad">SAFE:</span> a critical fault is active. The servo holds at '+S.ang.toFixed(1)+'°.':'<span class="warn">SAFE, recovering:</span> no critical fault for '+((S.t-S.clean)/1000).toFixed(1)+' s; back to RUN after more than 3 s.';
+  else if(S.st==='DEGRADED')txt='<span class="warn">DEGRADED:</span> only non-critical faults. The servo keeps sweeping ('+S.ang.toFixed(1)+'°).';
+  else txt='<span class="ok">RUN:</span> fault word is 0. The servo sweeps 0.5° every 20 ms ('+S.ang.toFixed(1)+'°).';
+  $('cnt').innerHTML=txt+' <span class="dim">uptime '+(S.t/1000).toFixed(1)+' s</span>';
+  $('bits').innerHTML='<tr><td class="b">bit</td><td class="b">fault</td><td class="b">kind</td></tr>'+BITS.map(function(b,i){var on=(S.f&b[1])!==0;return '<tr class="'+(on?'on':'')+(b[2]?' k':'')+'"><td class="b">'+i+' ('+b[1]+')</td><td>'+b[0]+'</td><td>'+(b[2]?'critical':'non-critical')+'</td></tr>'}).join('')+
+    '<tr><td class="b">word</td><td colspan="2"><b class="or">'+hx(S.f)+'</b> = '+S.f+(S.f?' = '+BITS.filter(function(b){return S.f&b[1]}).map(function(b){return b[1]}).join(' + '):'')+'</td></tr>';
+  var col={INIT:'#7f93ad',RUN:'#66e3b0',DEGRADED:'#ffd24a',SAFE:'#ff6b6b'},t='<text x="0" y="12" font-size="11" fill="#a9b8cc">state over the last 15 s (newest on the right)</text>',w=520/150;
+  for(var i=0;i<hist.length;i++)t+='<rect x="'+(520-(hist.length-i)*w).toFixed(1)+'" y="20" width="'+(w+0.4).toFixed(1)+'" height="40" fill="'+col[hist[i]]+'"/>';
+  t+='<text x="0" y="76" font-size="11" fill="#6b7f96">-15 s</text><text x="520" y="76" font-size="11" fill="#6b7f96" text-anchor="end">now</text>';
+  $('tl').innerHTML=t;
+  var lg=$('log'),atEnd=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-4;lg.textContent=logs.join('\n');if(atEnd)lg.scrollTop=lg.scrollHeight;
+}
+var last=0,acc=0;
+function frame(ts){if(!last)last=ts;acc+=Math.min(ts-last,200);last=ts;while(acc>=20){acc-=20;step()}draw();requestAnimationFrame(frame)}
+boot();
+$('t60').onclick=function(){$('roll').value=60;draw()};$('t0').onclick=function(){$('roll').value=0;$('pitch').value=0;draw()};
+$('rst').onclick=function(){boot();draw()};
+['roll','pitch'].forEach(function(i){$(i).oninput=draw});
+requestAnimationFrame(frame);
+(function(){
+  var W=$('wrap'),B=$('fsb'),pseudo=false;
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function on(p){W.classList.add('fs');if(p){W.style.position='fixed';W.style.inset='0';W.style.zIndex='99';pseudo=true}B.textContent='Exit full screen'}
+  function off(){W.classList.remove('fs');W.style.position='';W.style.inset='';W.style.zIndex='';pseudo=false;B.textContent='Full screen'}
+  B.onclick=function(){
+    if(W.classList.contains('fs')){if(isFs())(document.exitFullscreen||document.webkitExitFullscreen).call(document);off();return}
+    var f=W.requestFullscreen||W.webkitRequestFullscreen;
+    if(f){try{var r=f.call(W);if(r&&r.then)r.then(function(){on(false)},function(){on(true)});else on(false)}catch(e){on(true)}}else on(true)};
+  document.addEventListener('fullscreenchange',function(){if(!isFs()&&!pseudo)off()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pseudo)off()});
+})();
+})();
+</script>
+</body></html>

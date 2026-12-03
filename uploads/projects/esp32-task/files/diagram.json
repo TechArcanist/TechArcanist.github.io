@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "author": "Chiranjiv Nagarajan",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-v1", "id": "esp", "top": -2.72, "left": 4.8, "attrs": {} },
+    { "type": "chip-gps-neo6m", "id": "chip1", "top": 173.82, "left": 120, "attrs": {} },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu1",
+      "top": 22.18,
+      "left": 166.12,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo1",
+      "top": 83.6,
+      "left": -189.2,
+      "rotate": 180,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "chip1:VCC", "esp:3V3", "red", [ "v-28.8" ] ],
+    [ "chip1:GND", "esp:GND.1", "black", [ "h9.6", "v-48" ] ],
+    [ "chip1:TX", "esp:RX2", "green", [ "h1.81", "v-86.4" ] ],
+    [ "esp:TX2", "chip1:RX", "green", [ "h133.91", "v96" ] ],
+    [ "esp:3V3", "imu1:VCC", "red", [ "h57.11", "v-134.32" ] ],
+    [ "imu1:GND", "esp:GND.1", "black", [ "h-28.8", "v115.12" ] ],
+    [ "esp:D22", "imu1:SCL", "green", [ "h28.31", "v9.6" ] ],
+    [ "esp:D21", "imu1:SDA", "green", [ "h28.31", "v-9.6" ] ],
+    [ "servo1:V+", "esp:VIN", "red", [ "h9.6", "v9.5" ] ],
+    [ "servo1:GND", "esp:GND.2", "black", [ "h9.6", "v9.6", "h9.6", "v-19.2" ] ],
+    [ "servo1:PWM", "esp:D25", "green", [ "h19.2", "v-48.2" ] ]
+  ],
+  "dependencies": {}
+}

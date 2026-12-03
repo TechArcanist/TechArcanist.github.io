@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 FreeRTOS live monitor</title>
+<style>
+html,body{margin:0;background:#0e182c;color:#e8eef7;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+.w{padding:10px 12px;max-width:1100px;margin:0 auto;background:#0e182c}
+.w.fs{max-width:none;height:100vh;overflow:auto;padding:14px 20px}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+h1{font-size:17px;margin:0 0 2px}.sub{color:#a9b8cc;font-size:12.5px;margin:0 0 4px}
+.btn,select,input.tx{background:#1b2c4a;color:#e8eef7;border:1px solid #2b4366;border-radius:8px;padding:4px 9px;font:600 12.5px system-ui,sans-serif;cursor:pointer}
+input.tx{font-weight:400;cursor:text;min-width:0;flex:1 1 220px}
+.btn:hover,.btn.on{border-color:#ff8a3d}.btn.on{background:#3a2412}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.badge{padding:5px 16px;border-radius:99px;font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#0e182c;background:#7f93ad;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:4px 0 6px}
+.stats div{background:#13213a;border:1px solid #23395c;border-radius:9px;padding:4px 8px}
+.stats i{display:block;font-style:normal;font-size:11px;color:#a9b8cc}.stats b{font-size:14px;font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:#13213a;border:1px solid #23395c;border-radius:11px;padding:8px 10px;min-width:0}
+.wide{grid-column:1/-1}
+h2{font-size:11px;margin:0 0 4px;color:#a9b8cc;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+canvas{width:100%;display:block}
+.leg{font-size:11px;color:#a9b8cc;margin:3px 0 0}
+.st{padding:3px 10px;border-radius:7px;border:1px solid #2b4366;color:#6b7f96;font:700 12px system-ui,sans-serif}
+.st.cur[data-s=INIT]{background:#7f93ad;color:#0e182c}.st.cur[data-s=RUN]{background:#66e3b0;color:#0e182c}.st.cur[data-s=DEGRADED]{background:#ffd24a;color:#0e182c}.st.cur[data-s=SAFE]{background:#ff6b6b;color:#0e182c}
+.chip{padding:2px 8px;border-radius:7px;border:1px solid #2b4366;color:#6b7f96;font:12px ui-monospace,Consolas,monospace}
+.chip.on{color:#0e182c;background:#ffd24a;border-color:transparent}.chip.k.on{background:#ff6b6b}
+#log{height:76px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:#66e3b0;background:#060c18;border:1px solid #1f3352;border-radius:8px;padding:6px 8px}
+#log div{white-space:pre-wrap;word-break:break-all}#log .w2{color:#ffd24a}#log .d{color:#a9b8cc}
+.trow{display:flex;justify-content:space-between;font-size:12px;color:#a9b8cc;padding:1px 0}.trow b{color:#e8eef7;font-variant-numeric:tabular-nums}
+.dim{color:#6b7f96}.note{font-size:12px;color:#a9b8cc;margin:4px 0 0}
+</style></head><body><div class="w" id="wrap">
+<div class="top"><div><h1>ESP32 FreeRTOS monitor: MPU6050, GPS, servo, tasks, faults</h1>
+<p class="sub">Simulation runs a copy of the firmware logic in the page; the fault buttons inject faults. Live reads the real MQTT status while the Wokwi project runs.</p></div>
+<div class="row" style="margin:0"><span class="badge" id="badge">INIT</span><button class="btn" id="fsb" aria-label="Show full screen. Press Escape to exit.">Full screen</button></div></div>
+<div class="row"><select id="mode" aria-label="data source"><option value="sim">Simulation (no board)</option><option value="live">Live ESP32 (MQTT)</option></select>
+<input class="tx" id="topic" value="robomanthan/lavitra-esp32/status" aria-label="MQTT topic"><button class="btn" id="conn">Connect</button><span id="mst" class="dim" style="font-size:12px">simulation</span></div>
+<div class="stats">
+<div><i>Uptime</i><b id="up">0 s</b></div><div><i>Fault word</i><b id="fw">0x00</b></div><div><i>Roll</i><b id="rl">0°</b></div><div><i>Pitch</i><b id="pt">0°</b></div>
+<div><i>Servo</i><b id="sv">0°</b></div><div><i>GPS</i><b id="gp">no fix</b></div><div><i>WiFi</i><b id="wf">down</b></div><div><i>Messages / s</i><b id="mps">0</b></div>
+</div>
+<div class="grid">
+<div class="card"><h2>MPU6050 · I2C · 100 Hz</h2><canvas id="acc" style="height:56px"></canvas><canvas id="gyr" style="height:56px;margin-top:4px"></canvas>
+<p class="leg"><span style="color:#5ab4ff">x</span> · <span style="color:#66e3b0">y</span> · <span style="color:#c9a7ff">z</span>; accel ±4 g, gyro ±500 °/s</p></div>
+<div class="card"><h2>Servo · PWM 50 Hz · GPIO25</h2><canvas id="dial" style="height:100px"></canvas><p class="leg" id="svn"></p></div>
+<div class="card"><h2>GPS · NEO-6M · UART2</h2><canvas id="map" style="height:100px"></canvas><p class="leg" id="gpn"></p></div>
+<div class="card wide"><h2>Fault manager</h2>
+<div class="row"><span id="states" class="row" style="margin:0"></span><span class="dim" style="font-size:12px">* critical: SAFE</span></div><div class="row" id="chips"></div><div class="row" id="btns"></div><p class="note" id="rec"></p></div>
+<div class="card"><h2>FreeRTOS tasks (heartbeats)</h2><canvas id="tl" style="height:60px"></canvas><div id="tasks"></div></div>
+<div class="card" style="grid-column:span 2"><h2>Status stream (Comms task)</h2><div id="log"></div></div>
+</div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},dpr=Math.min(window.devicePixelRatio||1,2);
+var C={bg:'#0e182c',line:'#23395c',text:'#e8eef7',muted:'#a9b8cc',b:'#5ab4ff',g:'#66e3b0',v:'#c9a7ff',o:'#ff8a3d',a:'#ffd24a',r:'#ff6b6b',gr:'#7f93ad'};
+var FN=['IMU_COMM','IMU_RANGE','GPS_TIMEOUT','GPS_NOFIX','TILT','WIFI','TASK_STALL'],CRIT=1|2|16|64;
+function hx(v){return ('0'+v.toString(16).toUpperCase()).slice(-2)}
+function cv(c){var W=c.clientWidth,H=c.clientHeight,w=Math.round(W*dpr),h=Math.round(H*dpr);if(c.width!==w||c.height!==h){c.width=w;c.height=h}var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);x.W=W;x.H=H;return x}
+var LIVE=false,S,inj,D,ev,trk,LG=[],msgs=[];
+function reset(){
+  S={now:0,f:0,h:0,prev:0,st:'INIT',ok:0,roll:0,pitch:0,tr:0,ax:0,ay:0,az:1,gx:0,gy:0,gz:0,ang:0,dir:1,hb:[0,0,0],fix:0,sats:0,lat:0,lng:0,kmph:0,
+     lastByte:0,fixAt:-1e9,gt:0,fail:0,reinit:0,lastHb:0,lastCh:0,wifiUp:0,wifiTry:0,spike:0,sc:0,ctl:0,lastLog:-1e9,t0:0,gpsI:0};
+  inj={tilt:0,imu:0,gps:0,wifi:0,stall:0};D={ax:[],ay:[],az:[],gx:[],gy:[],gz:[]};ev=[[],[],[]];trk=[];msgs=[];
+  for(var k in bt)bt[k].classList.remove('on');
+}
+var bt={};
+function setF(b,on){if(on){S.f|=b;S.h|=b}else S.f&=~b}
+function push(k,v){var a=D[k];a.push(v);if(a.length>200)a.shift()}
+function log(t,c){LG.push([t,c||'']);if(LG.length>40)LG.shift();var el=$('log'),end=el.scrollTop+el.clientHeight>=el.scrollHeight-4;
+  el.innerHTML=LG.map(function(x){return '<div class="'+x[1]+'">'+x[0].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>'}).join('');if(end)el.scrollTop=el.scrollHeight}
+function n(){return Math.random()-0.5}
+/* the GPS track of the custom Wokwi chip: degrees and minutes from its RMC sentences */
+var GP=[[23,27.985,51,50.410],[23,27.982,51,50.409],[23,27.980,51,50.408],[23,27.977,51,50.406],[23,27.975,51,50.405],[23,27.973,51,50.404],[23,27.970,51,50.403],[23,27.968,51,50.402],[23,27.965,51,50.401],[23,27.963,51,50.399],[23,27.960,51,50.398],[23,27.959,51,50.401],[23,27.958,51,50.403],[23,27.957,51,50.406],[23,27.959,51,50.407],[23,27.962,51,50.408],[23,27.964,51,50.410],[23,27.967,51,50.411],[23,27.969,51,50.412],[23,27.971,51,50.413],[23,27.974,51,50.414],[23,27.976,51,50.415],[23,27.979,51,50.417],[23,27.981,51,50.418],[23,27.983,51,50.415],[23,27.984,51,50.413]];
+/* Task 1: Sensor, priority 3, every 10 ms */
+function sensor(){
+  if(inj.stall)return;
+  var t=S.now;S.hb[0]++;ev[0].push(t);
+  if(!inj.gps&&t%1000===0){S.lastByte=t;if(t%3000===0){var p=GP[S.gpsI++%GP.length];S.lat=-(p[0]+p[1]/60);S.lng=-(p[2]+p[3]/60);S.fixAt=t;S.kmph=9.7*1.852;S.sats=12;trk.push([S.lng,S.lat]);if(trk.length>60)trk.shift()}}
+  if(++S.sc%10===0){var valid=(t-S.fixAt)<5000&&S.fixAt>=0;S.fix=valid?1:0;setF(4,t-S.lastByte>3000);setF(8,!valid)}
+  if(!inj.imu){
+    if(S.fail>=3&&t-S.reinit<1000){}else{
+    S.fail=0;S.tr+=((inj.tilt?62:0)-S.tr)*0.03;
+    var r=S.tr+3*Math.sin(t/900),p=2.5*Math.sin(t/1300+1),rr=r*Math.PI/180,pp=p*Math.PI/180,dr=(r-S.roll)/0.01,dp=(p-S.pitch)/0.01;
+    S.ax=-Math.sin(pp)+n()*0.01;S.ay=Math.cos(pp)*Math.sin(rr)+n()*0.01;S.az=Math.cos(pp)*Math.cos(rr)+n()*0.01;
+    S.gx=dr+n()*0.6;S.gy=dp+n()*0.6;S.gz=n()*0.6;
+    if(S.spike>t){S.az=4.6;S.gx=520}
+    S.roll=Math.atan2(S.ay,S.az)*57.2958;S.pitch=Math.atan2(-S.ax,Math.sqrt(S.ay*S.ay+S.az*S.az))*57.2958;
+    setF(1,0);
+    setF(2,[S.ax,S.ay,S.az].some(function(v){return Math.abs(v)>3.9})||[S.gx,S.gy,S.gz].some(function(v){return Math.abs(v)>490}));}
+  }else if(++S.fail>=3){setF(1,1);if(t-S.reinit>1000)S.reinit=t}
+}
+/* Task 2: Control, priority 2, every 20 ms */
+function control(){
+  var t=S.now;
+  if(S.hb[0]!==S.lastHb){S.lastHb=S.hb[0];S.lastCh=t}
+  setF(64,t-S.lastCh>300);setF(16,Math.max(Math.abs(S.roll),Math.abs(S.pitch))>45);
+  var crit=S.f&CRIT;
+  if(S.st==='INIT'){if(t>2000&&!crit)S.st='RUN'}
+  else if(S.st==='SAFE'){if(crit)S.ok=0;else{if(!S.ok)S.ok=t;if(t-S.ok>3000){S.st='RUN';S.ok=0}}}
+  else{if(crit){S.st='SAFE';S.ok=0}else S.st=S.f?'DEGRADED':'RUN'}
+  if(S.st!=='SAFE'){S.ang+=S.dir*0.5;if(S.ang>=180){S.ang=180;S.dir=-1}if(S.ang<=0){S.ang=0;S.dir=1}}
+  ['ax','ay','az','gx','gy','gz'].forEach(function(k){push(k,S[k])});
+  if(S.f!==S.prev){log('[FAULT] t='+t+' ms  0x'+hx(S.prev)+' -> 0x'+hx(S.f)+'  state='+S.st,'w2');S.prev=S.f}
+  S.hb[1]++;ev[1].push(t);
+}
+/* Task 3: Comms, priority 1, every 100 ms */
+function comms(){
+  var t=S.now;
+  if(inj.wifi){S.wifiUp=0}else if(!S.wifiUp&&t-S.wifiTry>5000){S.wifiTry=t;if(t>1500)S.wifiUp=1}
+  setF(32,!S.wifiUp);
+  var j=json();
+  if(S.wifiUp){msgs.push(Date.now());if(t-S.lastLog>=1000){S.lastLog=t;log(j.slice(0,150)+(j.length>150?'...':'')+'  -> MQTT')}}
+  else if(t-S.lastLog>=1000){S.lastLog=t;log('WiFi down: status not sent (WIFI fault set, retry every 5 s)','w2')}
+  S.hb[2]++;ev[2].push(t);
+}
+function json(){return '{"t":'+S.now+',"state":"'+S.st+'","faults":'+S.f+',"hist":'+S.h+',"acc":['+[S.ax,S.ay,S.az].map(function(v){return v.toFixed(2)})+'],"gyro":['+[S.gx,S.gy,S.gz].map(function(v){return v.toFixed(1)})+'],"roll":'+S.roll.toFixed(1)+',"pitch":'+S.pitch.toFixed(1)+
+  ',"gps":{"valid":'+S.fix+',"lat":'+S.lat.toFixed(6)+',"lng":'+S.lng.toFixed(6)+',"sats":'+S.sats+',"kmph":'+S.kmph.toFixed(1)+'},"servo":{"angle":'+Math.round(S.ang)+'},"hb":['+S.hb.join(',')+']}'}
+/* ---------- live: a small MQTT 3.1.1 client over WebSocket (QoS 0 only), no library needed ---------- */
+var ws=null,buf=new Uint8Array(0),ping=null,lastMsg=0,prevHb=null,lastNow=0,lastLogLive=0;
+var enc=new TextEncoder(),dec=new TextDecoder();
+function str(s){var b=enc.encode(s);return [b.length>>8,b.length&255].concat(Array.from(b))}
+function pkt(type,body){var L=body.length,h=[type];do{var d=L%128;L=Math.floor(L/128);if(L>0)d|=128;h.push(d)}while(L>0);return new Uint8Array(h.concat(body))}
+function setM(t){$('mst').textContent=t}
+function stopLive(){if(ping){clearInterval(ping);ping=null}if(ws){try{ws.onclose=null;ws.close()}catch(e){}ws=null}}
+function connect(){
+  stopLive();if(!LIVE)return;var topic=$('topic').value.trim();setM('connecting...');
+  try{ws=new WebSocket('wss://broker.hivemq.com:8884/mqtt',['mqtt'])}catch(e){setM('cannot open a WebSocket here');return}
+  ws.binaryType='arraybuffer';buf=new Uint8Array(0);
+  ws.onopen=function(){var id='web-'+Math.random().toString(16).slice(2,10);
+    ws.send(pkt(0x10,str('MQTT').concat([4,2,0,60]).concat(str(id))));
+    ping=setInterval(function(){if(ws&&ws.readyState===1)ws.send(new Uint8Array([0xC0,0]))},30000)};
+  ws.onmessage=function(e){var a=new Uint8Array(e.data),nb=new Uint8Array(buf.length+a.length);nb.set(buf);nb.set(a,buf.length);buf=nb;
+    for(;;){if(buf.length<2)break;var m=1,L=0,i=1,d;do{if(i>=buf.length)return;d=buf[i++];L+=(d&127)*m;m*=128}while(d&128);
+      if(buf.length<i+L)break;var type=buf[0]>>4,flags=buf[0]&15,body=buf.slice(i,i+L);buf=buf.slice(i+L);
+      if(type===2){if(body[1]===0){ws.send(pkt(0x82,[0,1].concat(str(topic)).concat([0])));setM('connected, waiting for the ESP32...')}else setM('broker refused (code '+body[1]+')')}
+      else if(type===9){setM(body[2]===128?'subscribe refused':'subscribed, waiting for the ESP32...')}
+      else if(type===3){var tl=(body[0]<<8)|body[1],off=2+tl+(((flags>>1)&3)?2:0),txt=dec.decode(body.slice(off));try{ingest(JSON.parse(txt),txt)}catch(x){}}}};
+  ws.onerror=function(){setM('connection error')};
+  ws.onclose=function(){if(ping){clearInterval(ping);ping=null}ws=null;if(LIVE){setM('closed, retrying in 3 s');setTimeout(function(){if(LIVE&&!ws)connect()},3000)}};
+}
+function ingest(m,txt){
+  lastMsg=Date.now();msgs.push(lastMsg);
+  S.st=m.state;S.f=m.faults;S.h=m.hist;S.upMs=m.t;S.roll=m.roll;S.pitch=m.pitch;
+  S.ax=m.acc[0];S.ay=m.acc[1];S.az=m.acc[2];S.gx=m.gyro[0];S.gy=m.gyro[1];S.gz=m.gyro[2];S.ang=m.servo.angle;
+  ['ax','ay','az','gx','gy','gz'].forEach(function(k){push(k,S[k])});
+  var g=m.gps||{};S.fix=g.valid?1:0;S.sats=g.sats||0;S.kmph=g.kmph||0;
+  if(g.valid){S.lat=g.lat;S.lng=g.lng;var l=trk[trk.length-1];if(!l||l[0]!==g.lng||l[1]!==g.lat){trk.push([g.lng,g.lat]);if(trk.length>60)trk.shift()}}
+  var now=S.now;if(m.hb){if(prevHb){for(var i=0;i<3;i++){var d=m.hb[i]-prevHb[i];if(d>0&&d<500)for(var j=1;j<=d;j++)ev[i].push(lastNow+(now-lastNow)*j/d)}}prevHb=m.hb.slice();S.hb=m.hb.slice()}
+  lastNow=now;
+  if(S.st==='SAFE'&&!(S.f&CRIT)){if(!S.ok)S.ok=now}else S.ok=0;
+  if(S.f!==S.prev){log('[FAULT] 0x'+hx(S.prev)+' -> 0x'+hx(S.f)+'  state='+S.st,'w2');S.prev=S.f}
+  if(Date.now()-lastLogLive>1000){lastLogLive=Date.now();log(txt.slice(0,150)+(txt.length>150?'...':'')+'  <- MQTT')}
+  setM('live')}
+function setMode(){LIVE=$('mode').value==='live';$('btns').style.display=LIVE?'none':'';$('conn').style.display=LIVE?'':'none';$('topic').style.display=LIVE?'':'none';
+  reset();prevHb=null;LG=[];log(LIVE?'Live mode: Connect, then start the Wokwi project and keep its window visible (a minimised Wokwi window stops sending).':'[BOOT]  tasks created: Sensor(p3) Control(p2) Comms(p1)','d');
+  if(LIVE)connect();else{stopLive();setM('simulation')}}
+/* ---------- drawing ---------- */
+function plot(id,ks,R,lab){var x=cv($(id)),W=x.W,H=x.H;x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();
+  ks.forEach(function(k,i){x.strokeStyle=[C.b,C.g,C.v][i];x.lineWidth=1.5;x.beginPath();D[k].forEach(function(v,j){var px=j/199*W,py=H/2-Math.max(-1,Math.min(1,v/R))*(H/2-3);j?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+  x.fillStyle=C.muted;x.font='11px system-ui';x.fillText(lab,4,11)}
+function dial(){var x=cv($('dial')),W=x.W,H=x.H,mx=W/2,cy=H-14,R=Math.min(W/2-20,H-30),a=Math.PI+S.ang*Math.PI/180;
+  x.lineWidth=9;x.lineCap='round';x.strokeStyle=C.line;x.beginPath();x.arc(mx,cy,R,Math.PI,2*Math.PI);x.stroke();
+  x.strokeStyle=S.st==='SAFE'?C.r:C.o;x.beginPath();x.arc(mx,cy,R,Math.PI,a);x.stroke();
+  x.lineWidth=3;x.strokeStyle=C.text;x.beginPath();x.moveTo(mx,cy);x.lineTo(mx+Math.cos(a)*(R-14),cy+Math.sin(a)*(R-14));x.stroke();
+  x.fillStyle=C.text;x.textAlign='center';x.font='600 20px system-ui';x.fillText(Math.round(S.ang)+'°',mx,cy-R/2+6);
+  x.font='11px system-ui';x.fillStyle=C.muted;x.fillText('0°',mx-R,cy+12);x.fillText('180°',mx+R,cy+12);x.textAlign='start';
+  var us=544+S.ang*1856/180;$('svn').textContent='pulse '+us.toFixed(0)+' us = 544 + '+S.ang.toFixed(1)+' × 1856 ÷ 180'+(S.st==='SAFE'?'; held in SAFE':'')}
+function map(){var x=cv($('map')),W=x.W,H=x.H,i;x.strokeStyle=C.line;x.lineWidth=1;
+  for(i=1;i<6;i++){x.beginPath();x.moveTo(W*i/6,0);x.lineTo(W*i/6,H);x.stroke();x.beginPath();x.moveTo(0,H*i/6);x.lineTo(W,H*i/6);x.stroke()}
+  if(trk.length){var xs=trk.map(function(p){return p[0]}),ys=trk.map(function(p){return p[1]}),cx=(Math.min.apply(0,xs)+Math.max.apply(0,xs))/2,cy=(Math.min.apply(0,ys)+Math.max.apply(0,ys))/2,
+    sp=Math.max(Math.max.apply(0,xs)-Math.min.apply(0,xs),Math.max.apply(0,ys)-Math.min.apply(0,ys),2e-5),P=function(p){return [W/2+(p[0]-cx)/sp*W*0.8,H/2-(p[1]-cy)/sp*H*0.8]};
+    x.lineWidth=2;x.strokeStyle=C.b;x.beginPath();trk.forEach(function(p,i){var q=P(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.stroke();
+    var q=P(trk[trk.length-1]);x.fillStyle=S.fix?C.g:C.r;x.beginPath();x.arc(q[0],q[1],5,0,7);x.fill()}
+  else{x.fillStyle=C.muted;x.font='12px system-ui';x.fillText('waiting for the first fix',8,H/2)}
+  $('gpn').textContent=S.fix?'lat '+S.lat.toFixed(6)+', lng '+S.lng.toFixed(6)+', '+S.sats+' sats, '+S.kmph.toFixed(1)+' km/h':'no valid fix'}
+function tl(){var x=cv($('tl')),W=x.W,H=x.H,L=[['Sensor p3 · 100 Hz',C.o,2],['Control p2 · 50 Hz',C.b,2],['Comms p1 · 10 Hz',C.v,4]],lh=(H-2)/3;
+  L.forEach(function(l,i){var y=2+i*lh;x.fillStyle=C.muted;x.font='11px system-ui';x.fillText(l[0],2,y+10);x.fillStyle=l[1];ev[i]=ev[i].filter(function(e){return S.now-e<1000});ev[i].forEach(function(e){x.fillRect(W-(S.now-e)/1000*W,y+13,l[2],lh-16)})})}
+var stEls=[],chips=[],tk=[];
+['INIT','RUN','DEGRADED','SAFE'].forEach(function(s,i){if(i)$('states').appendChild(document.createTextNode('→'));var e=document.createElement('span');e.className='st';e.dataset.s=s;e.textContent=s;stEls.push(e);$('states').appendChild(e)});
+FN.forEach(function(f,i){var e=document.createElement('span'),k=(CRIT>>i)&1;e.className='chip'+(k?' k':'');e.textContent=f+(k?' *':'');chips.push(e);$('chips').appendChild(e)});
+[['Sensor','prio 3'],['Control','prio 2'],['Comms','prio 1']].forEach(function(a){var r=document.createElement('div');r.className='trow';r.innerHTML='<span>'+a[0]+' · '+a[1]+'</span><span>heartbeat <b>0</b></span>';tk.push(r.querySelector('b'));$('tasks').appendChild(r)});
+[['tilt','Tilt to 62°'],['imu','IMU disconnect'],['spike','Over-range spike'],['gps','GPS stops sending'],['wifi','WiFi down'],['stall','Stall the Sensor task']].forEach(function(p){var e=document.createElement('button');e.className='btn';e.textContent=p[1];
+  e.onclick=function(){if(p[0]==='spike'){S.spike=S.now+1500;return}inj[p[0]]^=1;e.classList.toggle('on',!!inj[p[0]])};bt[p[0]]=e;$('btns').appendChild(e)});
+var cl=document.createElement('button');cl.className='btn';cl.textContent='Clear all';cl.onclick=function(){for(var k in inj){inj[k]=0;bt[k].classList.remove('on')}};$('btns').appendChild(cl);
+var rb=document.createElement('button');rb.className='btn';rb.textContent='Reboot';rb.onclick=function(){setMode()};$('btns').appendChild(rb);
+$('conn').onclick=connect;$('mode').onchange=setMode;$('topic').onchange=connect;
+var col={INIT:C.gr,RUN:C.g,DEGRADED:C.a,SAFE:C.r};
+function dom(){
+  $('rl').textContent=S.roll.toFixed(1)+'°';$('pt').textContent=S.pitch.toFixed(1)+'°';
+  var b=$('badge');b.textContent=S.st;b.style.background=col[S.st]||C.gr;
+  var up=LIVE?(S.upMs||0):S.now;$('up').textContent=(up/1000).toFixed(0)+' s';$('fw').textContent='0x'+hx(S.f);$('sv').textContent=Math.round(S.ang)+'°';
+  $('gp').textContent=S.fix?'fix, '+S.sats+' sats':'no fix';$('wf').textContent=S.f&32?'down':(LIVE&&!lastMsg?'-':'connected');
+  var t=Date.now();msgs=msgs.filter(function(m){return t-m<2000});$('mps').textContent=(msgs.length/2).toFixed(1);
+  chips.forEach(function(e,i){e.classList.toggle('on',!!((S.f>>i)&1))});stEls.forEach(function(e){e.classList.toggle('cur',e.dataset.s===S.st)});tk.forEach(function(e,i){e.textContent=S.hb[i]});
+  $('rec').textContent=S.st==='SAFE'&&S.ok?'Critical fault cleared: back to RUN in '+Math.max(0,3-(S.now-S.ok)/1000).toFixed(1)+' s (RECOVERY_MS).':S.st==='SAFE'?'SAFE: a critical fault is active. The servo holds still (SERVO_HOLD_IN_SAFE 1).':S.st==='DEGRADED'?'DEGRADED: only non-critical faults; the servo keeps sweeping.':S.st==='INIT'?'INIT: the first 2 s after boot (INIT_SETTLE_MS).':'RUN: no fault.'}
+if(/(^|[?#&])live(?![a-z])/.test(location.search+location.hash))$('mode').value='live';
+reset();setMode();
+var last=0,acc=0,dt0=0;
+function frame(ts){if(!last)last=ts;acc+=Math.min(ts-last,100);last=ts;
+  while(acc>=10){acc-=10;S.now+=10;if(!LIVE){sensor();if(S.now%20===0)control();if(S.now%100===0)comms()}}
+  if(LIVE&&lastMsg&&Date.now()-lastMsg>4000)setM('no data for '+((Date.now()-lastMsg)/1000).toFixed(0)+' s');
+  plot('acc',['ax','ay','az'],4,'accel (g)');plot('gyr',['gx','gy','gz'],500,'gyro (°/s)');dial();map();tl();
+  if(ts-dt0>100){dt0=ts;dom()}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+(function(){
+  var W=$('wrap'),B=$('fsb'),pseudo=false;
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function on(p){W.classList.add('fs');if(p){W.style.position='fixed';W.style.inset='0';W.style.zIndex='99';pseudo=true}B.textContent='Exit full screen'}
+  function off(){W.classList.remove('fs');W.style.position='';W.style.inset='';W.style.zIndex='';pseudo=false;B.textContent='Full screen'}
+  B.onclick=function(){
+    if(W.classList.contains('fs')){if(isFs())(document.exitFullscreen||document.webkitExitFullscreen).call(document);off();return}
+    var f=W.requestFullscreen||W.webkitRequestFullscreen;
+    if(f){try{var r=f.call(W);if(r&&r.then)r.then(function(){on(false)},function(){on(true)});else on(false)}catch(e){on(true)}}else on(true)};
+  document.addEventListener('fullscreenchange',function(){if(!isFs()&&!pseudo)off()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pseudo)off()});
+})();
+})();
+</script>
+</body></html>

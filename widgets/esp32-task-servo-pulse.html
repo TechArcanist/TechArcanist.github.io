@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Servo angle to PWM pulse</title>
+<style>
+html,body{margin:0;background:#0e182c;color:#e8eef7;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+.w{padding:12px 14px;max-width:1100px;margin:0 auto;background:#0e182c}
+.w.fs{max-width:none;height:100vh;overflow:auto;padding:14px 20px}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+h1{font-size:18px;margin:0 0 4px}.sub{color:#a9b8cc;font-size:14px;margin:0 0 12px}
+.card{background:#13213a;border:1px solid #23395c;border-radius:12px;padding:14px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.btn{background:#1b2c4a;color:#e8eef7;border:1px solid #2b4366;border-radius:8px;padding:6px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.btn:hover,.btn.on{border-color:#ff8a3d}
+input[type=range]{width:100%;accent-color:#ff8a3d}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:640px){.grid{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block;max-height:300px}
+.w.fs svg{max-height:56vh}
+.say{background:#0f1b31;border:1px solid #23395c;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14.5px}
+.term{background:#060c18;border:1px solid #1f3352;border-radius:8px;padding:10px;font:12.5px/1.7 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#cfe0f5}
+.ok{color:#66e3b0}.bad{color:#ff6b6b}.warn{color:#ffd24a}.dim{color:#6b7f96}.or{color:#ff8a3d}
+b.big{font-size:20px;color:#ff8a3d}
+</style></head><body><div class="w" id="wrap">
+<div class="top"><div><h1>From a servo angle to a PWM pulse (servo_write, lines 232 to 236)</h1>
+<p class="sub">Drag the angle. The pulse width, the timer count written by ledcWrite and the signal on GPIO25 are worked out the same way as in the firmware.</p></div>
+<button class="btn" id="fsb" aria-label="Show full screen. Press Escape to exit.">Full screen</button></div>
+<div class="card">
+<div class="row"><span>angle: <b class="big" id="av"></b></span><button class="btn" data-a="0">0°</button><button class="btn" data-a="45">45°</button><button class="btn" data-a="90">90°</button><button class="btn" data-a="135">135°</button><button class="btn" data-a="180">180°</button><button class="btn" id="sw">Sweep like the Control task</button></div>
+<input type="range" id="ang" min="0" max="180" step="0.5" value="90" aria-label="servo angle in degrees">
+<div class="grid">
+<div><svg id="wave" viewBox="0 0 520 210" role="img" aria-label="Two periods of the PWM signal on GPIO25"></svg></div>
+<div><svg id="arm" viewBox="0 0 260 170" role="img" aria-label="The servo horn at the chosen angle"></svg></div>
+</div>
+<div class="term" id="work"></div>
+<div class="say" id="say"></div>
+</div>
+</div>
+<script>
+(function(){
+var MIN=544,MAX=2400,PER=20000,RES=16384,STEP=0.5;
+var S={a:90,id:null,dir:1};
+function $(i){return document.getElementById(i)}
+function f(v,d){return v.toFixed(d)}
+function calc(a){a=Math.max(0,Math.min(180,a));var us=MIN+a*(MAX-MIN)/180,raw=us*RES/PER,duty=Math.floor(raw);return {a:a,us:us,raw:raw,duty:duty,back:duty*PER/RES}}
+function draw(){
+  var c=calc(S.a);$('av').textContent=f(c.a,1)+'°';
+  var x0=30,w=470,y1=40,y0=150,g='',px=w/40000;
+  g+='<line x1="'+x0+'" y1="'+y0+'" x2="'+(x0+w)+'" y2="'+y0+'" stroke="#23395c"/>';
+  for(var k=0;k<=2;k++){var xx=x0+k*PER*px;g+='<line x1="'+xx+'" y1="30" x2="'+xx+'" y2="'+(y0+8)+'" stroke="#23395c" stroke-dasharray="3 4"/><text x="'+xx+'" y="'+(y0+24)+'" fill="#a9b8cc" font-size="12" text-anchor="middle">'+(k*20)+' ms</text>'}
+  var d='M'+x0+' '+y0;for(k=0;k<2;k++){var s=x0+k*PER*px,e=s+c.us*px;d+=' L'+s+' '+y0+' L'+s+' '+y1+' L'+e+' '+y1+' L'+e+' '+y0}d+=' L'+(x0+w)+' '+y0;
+  g+='<path d="'+d+'" fill="none" stroke="#ff8a3d" stroke-width="2.5"/>';
+  g+='<text x="'+(x0+c.us*px+6)+'" y="'+(y1+16)+'" fill="#ff8a3d" font-size="13" font-weight="700">'+f(c.us,0)+' us high</text>';
+  g+='<text x="'+x0+'" y="20" fill="#e8eef7" font-size="13">GPIO25: one pulse every 20 ms (50 Hz)</text>';
+  g+='<text x="'+x0+'" y="200" fill="#a9b8cc" font-size="12">high for '+f(c.us/PER*100,2)+' % of each period, low for the rest</text>';
+  $('wave').innerHTML=g;
+  var cx=130,cy=130,L=95,r=(180-c.a)*Math.PI/180,hx=cx+L*Math.cos(r),hy=cy-L*Math.sin(r),h='';
+  h+='<path d="M'+(cx-L)+' '+cy+' A'+L+' '+L+' 0 0 1 '+(cx+L)+' '+cy+'" fill="none" stroke="#23395c" stroke-width="2" stroke-dasharray="4 5"/>';
+  [0,90,180].forEach(function(q){var rr=(180-q)*Math.PI/180;h+='<text x="'+(cx+(L+14)*Math.cos(rr))+'" y="'+(cy-(L+14)*Math.sin(rr)+4)+'" fill="#6b7f96" font-size="11" text-anchor="middle">'+q+'°</text>'});
+  h+='<rect x="'+(cx-34)+'" y="'+(cy-6)+'" width="68" height="34" rx="6" fill="#1b2c4a" stroke="#2b4366"/>';
+  h+='<line x1="'+cx+'" y1="'+cy+'" x2="'+hx+'" y2="'+hy+'" stroke="#ff8a3d" stroke-width="9" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="8" fill="#e8eef7"/>';
+  $('arm').innerHTML=h;
+  $('work').innerHTML='<span class="dim">line 234</span> pulseUs = 544 + angle × (2400 - 544) ÷ 180\n         = 544 + '+f(c.a,1)+' × 1856 ÷ 180 = 544 + '+f(c.a*1856/180,2)+' = <span class="or">'+f(c.us,2)+' us</span>\n'+
+    '<span class="dim">line 235</span> count   = pulseUs × 16384 ÷ 20000 = '+f(c.us,2)+' × 0.8192 = '+f(c.raw,3)+'\n         (uint32_t) drops the fraction: ledcWrite(25, <span class="or">'+c.duty+'</span>)\n'+
+    '<span class="dim">check</span>    '+c.duty+' counts × 20000 ÷ 16384 = '+f(c.back,2)+' us actually sent (one count = '+f(PER/RES,4)+' us)';
+  $('say').innerHTML='The timer counts 16384 steps (14 bits, line 229) in every 20 ms period. ledcWrite sets how many of those steps the pin stays high. 0° needs '+calc(0).duty+' counts (544 us), 180° needs '+calc(180).duty+' counts (2400 us). '+
+    (S.id?'<span class="warn">Sweeping:</span> +0.5° every 20 ms, so 0 to 180° takes 180 ÷ 0.5 × 20 ms = '+f(180/STEP*0.02,1)+' s.':'<span class="ok">Angle '+f(c.a,1)+'°:</span> the servo reads the '+f(c.us,0)+' us pulse and turns its horn to match.');
+}
+function stop(){if(S.id){clearInterval(S.id);S.id=null}$('sw').textContent='Sweep like the Control task';$('sw').classList.remove('on')}
+$('sw').onclick=function(){if(S.id){stop();draw();return}this.textContent='Stop the sweep';this.classList.add('on');
+  S.id=setInterval(function(){S.a+=S.dir*STEP;if(S.a>=180){S.a=180;S.dir=-1}if(S.a<=0){S.a=0;S.dir=1}$('ang').value=S.a;draw()},20)};
+Array.prototype.forEach.call(document.querySelectorAll('[data-a]'),function(b){b.onclick=function(){stop();S.a=+b.dataset.a;$('ang').value=S.a;draw()}});
+$('ang').oninput=function(){stop();S.a=+this.value;draw()};
+draw();
+(function(){
+  var W=$('wrap'),B=$('fsb'),pseudo=false;
+  function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+  function on(p){W.classList.add('fs');if(p){W.style.position='fixed';W.style.inset='0';W.style.zIndex='99';pseudo=true}B.textContent='Exit full screen'}
+  function off(){W.classList.remove('fs');W.style.position='';W.style.inset='';W.style.zIndex='';pseudo=false;B.textContent='Full screen'}
+  B.onclick=function(){
+    if(W.classList.contains('fs')){if(isFs())(document.exitFullscreen||document.webkitExitFullscreen).call(document);off();return}
+    var f=W.requestFullscreen||W.webkitRequestFullscreen;
+    if(f){try{var r=f.call(W);if(r&&r.then)r.then(function(){on(false)},function(){on(true)});else on(false)}catch(e){on(true)}}else on(true)};
+  document.addEventListener('fullscreenchange',function(){if(!isFs()&&!pseudo)off()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pseudo)off()});
+})();
+})();
+</script>
+</body></html>

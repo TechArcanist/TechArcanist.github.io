@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<rect width="960" height="500" rx="16" fill="#0e182c"/>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8a3d"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#66e3b0"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff6b6b"/></marker>
+<marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd24a"/></marker>
+</defs>
+<g text-anchor="middle">
+<rect x="40" y="70" width="170" height="70" rx="35" fill="#13213a" stroke="#7f93ad" stroke-width="2.5"/>
+<text x="125" y="102" font-size="18" font-weight="700" fill="#e8eef7">INIT</text>
+<text x="125" y="122" font-size="12" fill="#a9b8cc">after boot</text>
+<rect x="390" y="70" width="180" height="70" rx="35" fill="#13213a" stroke="#66e3b0" stroke-width="2.5"/>
+<text x="480" y="102" font-size="18" font-weight="700" fill="#66e3b0">RUN</text>
+<text x="480" y="122" font-size="12" fill="#a9b8cc">fault word is 0</text>
+<rect x="740" y="70" width="190" height="70" rx="35" fill="#13213a" stroke="#ffd24a" stroke-width="2.5"/>
+<text x="835" y="102" font-size="18" font-weight="700" fill="#ffd24a">DEGRADED</text>
+<text x="835" y="122" font-size="12" fill="#a9b8cc">only non-critical faults</text>
+<rect x="390" y="300" width="180" height="70" rx="35" fill="#13213a" stroke="#ff6b6b" stroke-width="2.5"/>
+<text x="480" y="332" font-size="18" font-weight="700" fill="#ff6b6b">SAFE</text>
+<text x="480" y="352" font-size="12" fill="#a9b8cc">servo holds still</text>
+</g>
+<g fill="none" stroke-width="2.2">
+<path d="M210 105 H384" stroke="#66e3b0" marker-end="url(#g)"/>
+<path d="M570 92 H734" stroke="#ffd24a" marker-end="url(#y)"/>
+<path d="M740 120 H576" stroke="#66e3b0" marker-end="url(#g)"/>
+<path d="M480 140 V294" stroke="#ff6b6b" marker-end="url(#r)"/>
+<path d="M835 140 V335 H576" stroke="#ff6b6b" marker-end="url(#r)"/>
+<path d="M390 335 H300 V180 Q300 162 318 162 H420 V146" stroke="#66e3b0" marker-end="url(#g)"/>
+<path d="M440 370 C420 430 540 430 520 376" stroke="#ff6b6b" marker-end="url(#r)"/>
+</g>
+<g font-size="12.5" fill="#cfe0f5">
+<text x="297" y="94" text-anchor="middle">more than 2 s since start</text>
+<text x="297" y="124" text-anchor="middle" fill="#a9b8cc">and no critical fault</text>
+<text x="652" y="84" text-anchor="middle">a non-critical fault</text>
+<text x="652" y="138" text-anchor="middle">fault word back to 0</text>
+<text x="490" y="210">critical fault</text>
+<text x="845" y="230">critical fault</text>
+<text x="290" y="240" text-anchor="end">more than 3 s</text>
+<text x="290" y="258" text-anchor="end">with no critical</text>
+<text x="290" y="276" text-anchor="end">fault (RECOVERY_MS)</text>
+<text x="480" y="448" text-anchor="middle" fill="#a9b8cc">a critical fault in SAFE restarts the 3 s count</text>
+</g>
+<g font-size="12.5">
+<rect x="620" y="380" width="310" height="96" rx="10" fill="#0f1b31" stroke="#23395c"/>
+<text x="636" y="404" fill="#ff6b6b" font-weight="700">critical (CRITICAL_MASK)</text>
+<text x="636" y="422" fill="#cfe0f5">IMU_COMM, IMU_RANGE, TILT, TASK_STALL</text>
+<text x="636" y="446" fill="#ffd24a" font-weight="700">non-critical</text>
+<text x="636" y="464" fill="#cfe0f5">GPS_TIMEOUT, GPS_NOFIX, WIFI</text>
+<text x="40" y="410" fill="#a9b8cc">updateState() runs in the Control task</text>
+<text x="40" y="428" fill="#a9b8cc">every 20 ms with the fresh fault word.</text>
+</g>
+</svg>

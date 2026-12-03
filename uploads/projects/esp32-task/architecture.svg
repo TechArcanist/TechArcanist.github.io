@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="700" viewBox="0 0 960 700" font-family="system-ui,Segoe UI,Roboto,sans-serif">
+<rect width="960" height="700" rx="16" fill="#0e182c"/>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8a3d"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5ab4ff"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#66e3b0"/></marker>
+</defs>
+<g font-size="13" fill="#a9b8cc">
+<text x="90" y="34" text-anchor="middle" font-weight="700" fill="#e8eef7">Inputs</text>
+<text x="335" y="34" text-anchor="middle" font-weight="700" fill="#e8eef7">FreeRTOS tasks</text>
+<text x="600" y="34" text-anchor="middle" font-weight="700" fill="#e8eef7">Shared data</text>
+<text x="850" y="34" text-anchor="middle" font-weight="700" fill="#e8eef7">Outputs</text>
+</g>
+<rect x="205" y="46" width="260" height="402" rx="12" fill="none" stroke="#23395c" stroke-dasharray="5 5"/>
+<text x="215" y="440" font-size="12" fill="#6b7f96">core 1</text>
+<rect x="205" y="462" width="260" height="226" rx="12" fill="none" stroke="#23395c" stroke-dasharray="5 5"/>
+<text x="215" y="680" font-size="12" fill="#6b7f96">core 0 (WiFi runs here)</text>
+<g text-anchor="middle">
+<rect x="15" y="70" width="150" height="86" rx="10" fill="#13213a" stroke="#2b4366" stroke-width="2"/>
+<text x="90" y="98" font-size="15" font-weight="700" fill="#e8eef7">MPU6050</text>
+<text x="90" y="118" font-size="12.5" fill="#a9b8cc">accelerometer + gyro</text>
+<text x="90" y="138" font-size="12.5" fill="#a9b8cc">I2C, address 0x68</text>
+<rect x="15" y="200" width="150" height="86" rx="10" fill="#13213a" stroke="#2b4366" stroke-width="2"/>
+<text x="90" y="228" font-size="15" font-weight="700" fill="#e8eef7">NEO-6M GPS</text>
+<text x="90" y="248" font-size="12.5" fill="#a9b8cc">NMEA sentences</text>
+<text x="90" y="268" font-size="12.5" fill="#a9b8cc">UART2, 9600 baud</text>
+
+<rect x="220" y="62" width="230" height="150" rx="10" fill="#13213a" stroke="#ff8a3d" stroke-width="2"/>
+<text x="335" y="88" font-size="15" font-weight="700" fill="#ff8a3d">Task 1: Sensor</text>
+<text x="335" y="108" font-size="12.5" fill="#e8eef7">priority 3, every 10 ms (100 Hz)</text>
+<text x="335" y="130" font-size="12.5" fill="#a9b8cc">reads the IMU every cycle</text>
+<text x="335" y="148" font-size="12.5" fill="#a9b8cc">reads GPS bytes, publishes 10 Hz</text>
+<text x="335" y="170" font-size="12.5" fill="#a9b8cc">raises IMU_COMM, IMU_RANGE,</text>
+<text x="335" y="188" font-size="12.5" fill="#a9b8cc">GPS_TIMEOUT, GPS_NOFIX</text>
+
+<rect x="220" y="262" width="230" height="170" rx="10" fill="#13213a" stroke="#ff8a3d" stroke-width="2"/>
+<text x="335" y="288" font-size="15" font-weight="700" fill="#ff8a3d">Task 2: Control</text>
+<text x="335" y="308" font-size="12.5" fill="#e8eef7">priority 2, every 20 ms (50 Hz)</text>
+<text x="335" y="330" font-size="12.5" fill="#a9b8cc">checks heartbeats: TASK_STALL</text>
+<text x="335" y="348" font-size="12.5" fill="#a9b8cc">checks roll and pitch: TILT</text>
+<text x="335" y="370" font-size="12.5" fill="#a9b8cc">fault manager: state machine</text>
+<text x="335" y="388" font-size="12.5" fill="#a9b8cc">sweeps the servo (holds in SAFE)</text>
+<text x="335" y="410" font-size="12.5" fill="#a9b8cc">reports fault changes to a queue</text>
+
+<rect x="220" y="478" width="230" height="170" rx="10" fill="#13213a" stroke="#ff8a3d" stroke-width="2"/>
+<text x="335" y="504" font-size="15" font-weight="700" fill="#ff8a3d">Task 3: Comms</text>
+<text x="335" y="524" font-size="12.5" fill="#e8eef7">priority 1, every 100 ms</text>
+<text x="335" y="546" font-size="12.5" fill="#a9b8cc">watches WiFi: WIFI fault</text>
+<text x="335" y="564" font-size="12.5" fill="#a9b8cc">builds the status JSON</text>
+<text x="335" y="582" font-size="12.5" fill="#a9b8cc">publishes it over MQTT</text>
+<text x="335" y="600" font-size="12.5" fill="#a9b8cc">the only task that prints</text>
+<text x="335" y="618" font-size="12.5" fill="#a9b8cc">to the Serial Monitor</text>
+
+<rect x="510" y="62" width="180" height="300" rx="10" fill="#13213a" stroke="#5ab4ff" stroke-width="2"/>
+<text x="600" y="88" font-size="15" font-weight="700" fill="#5ab4ff">g_status</text>
+<text x="600" y="106" font-size="12" fill="#a9b8cc">one SystemStatus record</text>
+<g font-size="12.5" fill="#e8eef7" font-family="ui-monospace,Consolas,monospace">
+<text x="600" y="134">imu</text><text x="600" y="156">gps</text><text x="600" y="178">servo</text>
+<text x="600" y="200">faults</text><text x="600" y="222">faultHistory</text><text x="600" y="244">state</text><text x="600" y="266">heartbeat[3]</text>
+</g>
+<rect x="530" y="290" width="140" height="56" rx="8" fill="#0f1b31" stroke="#ffd24a" stroke-width="1.5"/>
+<text x="600" y="313" font-size="13" font-weight="700" fill="#ffd24a">mutex g_mutex</text>
+<text x="600" y="332" font-size="11.5" fill="#a9b8cc">one task at a time</text>
+
+<rect x="510" y="400" width="180" height="76" rx="10" fill="#13213a" stroke="#5ab4ff" stroke-width="2"/>
+<text x="600" y="424" font-size="15" font-weight="700" fill="#5ab4ff">g_faultQueue</text>
+<text x="600" y="444" font-size="12.5" fill="#a9b8cc">up to 8 FaultEvents</text>
+<text x="600" y="462" font-size="12.5" fill="#a9b8cc">old word, new word, state</text>
+
+<rect x="760" y="270" width="185" height="86" rx="10" fill="#13213a" stroke="#2b4366" stroke-width="2"/>
+<text x="852" y="298" font-size="15" font-weight="700" fill="#e8eef7">Servo</text>
+<text x="852" y="318" font-size="12.5" fill="#a9b8cc">PWM 50 Hz on GPIO25</text>
+<text x="852" y="338" font-size="12.5" fill="#a9b8cc">pulse 544 to 2400 us</text>
+<rect x="760" y="478" width="185" height="86" rx="10" fill="#13213a" stroke="#2b4366" stroke-width="2"/>
+<text x="852" y="506" font-size="15" font-weight="700" fill="#e8eef7">MQTT broker</text>
+<text x="852" y="526" font-size="12.5" fill="#a9b8cc">broker.hivemq.com:1883</text>
+<text x="852" y="546" font-size="12.5" fill="#a9b8cc">then the live monitor</text>
+<rect x="760" y="596" width="185" height="70" rx="10" fill="#13213a" stroke="#2b4366" stroke-width="2"/>
+<text x="852" y="624" font-size="15" font-weight="700" fill="#e8eef7">Serial Monitor</text>
+<text x="852" y="644" font-size="12.5" fill="#a9b8cc">115200 baud, logs</text>
+</g>
+<g fill="none" stroke-width="2">
+<path d="M165 113 H214" stroke="#ff8a3d" marker-end="url(#a)"/>
+<path d="M165 243 H190 V170 H214" stroke="#ff8a3d" marker-end="url(#a)"/>
+<path d="M450 112 H504" stroke="#5ab4ff" marker-end="url(#b)"/>
+<path d="M510 300 H456" stroke="#5ab4ff" marker-end="url(#b)"/>
+<path d="M450 330 H504" stroke="#5ab4ff" marker-end="url(#b)"/>
+<path d="M450 420 H504" stroke="#66e3b0" marker-end="url(#g)"/>
+<path d="M560 476 V500 H456" stroke="#66e3b0" marker-end="url(#g)"/>
+<path d="M690 215 H725 V530 H456" stroke="#5ab4ff" marker-end="url(#b)"/>
+<path d="M450 388 H742 V313 H754" stroke="#ff8a3d" marker-end="url(#a)"/>
+<path d="M450 548 H754" stroke="#ff8a3d" marker-end="url(#a)"/>
+<path d="M450 630 H754" stroke="#ff8a3d" marker-end="url(#a)"/>
+</g>
+<g font-size="11.5" fill="#a9b8cc">
+<text x="170" y="106">I2C</text>
+<text x="170" y="236">UART2</text>
+<text x="458" y="104" fill="#5ab4ff">write</text>
+<text x="458" y="294" fill="#5ab4ff">read</text>
+<text x="458" y="324" fill="#5ab4ff">write</text>
+<text x="458" y="414" fill="#66e3b0">on change</text>
+<text x="572" y="494" fill="#66e3b0">[FAULT] lines</text>
+<text x="696" y="207" fill="#5ab4ff">read</text>
+<text x="600" y="524" fill="#5ab4ff">snapshot every 100 ms</text>
+<text x="560" y="382" fill="#ff8a3d">servo angle</text>
+<text x="600" y="542" fill="#ff8a3d">JSON (MQTT)</text>
+<text x="600" y="624" fill="#ff8a3d">log text</text>
+</g>
+</svg>
