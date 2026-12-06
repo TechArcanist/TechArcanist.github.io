@@ -62,7 +62,7 @@ function steps(){
   if(noSrv)return S;
   S.push({t:'The request travels',x:'The client fills an AddTwoInts.Request with a = '+a+' and b = '+b+' and sends it to /add_two_ints.',srv:'ready',env:['req','a='+a+', b='+b],
     tc:'$ ros2 service call ...\nwaiting for service to become available...\n<span class="p">requester: making request: bumperbot_msgs.srv.AddTwoInts_Request(a='+a+', b='+b+')</span>',ts:'<span class="ok">[INFO] ... Service add_two_ints Ready</span>'});
-  S.push({t:'The callback runs once',x:'spin hands the request to serviceCallback(req, res). It logs the numbers, sets res.sum = '+a+' + '+b+' = '+s+(noRet?', but never returns res. As far as I know rclpy then reports an error in the server terminal and no response is sent.':' and returns res.'),srv:'busy',env:null,
+  S.push({t:'The callback runs once',x:'spin hands the request to serviceCallback(req, res). It logs the numbers, sets res.sum = '+a+' + '+b+' = '+s+(noRet?', but never returns res. rclpy then reports an error in the server terminal and no response is sent.':' and returns res.'),srv:'busy',env:null,
     tc:'$ ros2 service call ...\nwaiting for service to become available...\nrequester: making request: ...(a='+a+', b='+b+')',
     ts:'<span class="ok">[INFO] ... Service add_two_ints Ready</span>\n[INFO] ... New Request Received a: '+a+', b: '+b+'\n[INFO] ... Returning sum: '+s+(noRet?'\n<span class="bad">error: the service callback returned None instead of a response\n(wording approximate)</span>':'')});
   if(noRet){S.push({t:'No answer comes back',x:'The client keeps waiting for a response that never arrives. Add <code>return res</code> as the last line of the callback.',srv:'ready',env:null,wait:true,

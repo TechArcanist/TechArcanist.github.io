@@ -76,7 +76,7 @@ function draw(){
   document.getElementById('oRes').style.opacity=sep?1:.35;
   document.getElementById('arr').textContent=sep?'request goes to the server ↓ · response comes back ↓':'no --- line: no response part';
   document.getElementById('srcWhy').innerHTML=sep?'Above <b class="sep">---</b>: the <b style="color:#5ab4ff">request</b>. Below: the <b style="color:#ff8a3d">response</b>.':
-    '<span class="warn">Without <b>---</b> there is no split between request and response.</span> As far as I know the generator then treats every field as request and the response is empty, or the build stops with an error, depending on the version. Either way <code>res.sum</code> would not exist and the server would fail.';
+    '<span class="warn">Without <b>---</b> there is no split between request and response.</span> The build stops with an error, because every .srv file needs the --- line between request and response. So <code>res.sum</code> never exists and the server cannot be built.';
   bind();
 }
 function bind(){
@@ -100,7 +100,7 @@ document.getElementById('send').onclick=function(){
   var s=a.n+b.n,over=s>MAX||s<MIN;
   document.getElementById('vs').textContent=over?'error':s.toString();
   out.innerHTML='request:  AddTwoInts.Request(a='+a.n+', b='+b.n+')\nserver:   res.sum = req.a + req.b = '+a.n+' + '+b.n+' = '+s+'\n'+
-    (over?'<span class="bad">The sum does not fit in int64, so setting res.sum fails inside the callback and the caller gets no answer. (As far as I know.)</span>':'<span class="ok">response: AddTwoInts.Response(sum='+s+')</span>');
+    (over?'<span class="bad">The sum does not fit in int64, so setting res.sum fails inside the callback and the caller gets no answer.</span>':'<span class="ok">response: AddTwoInts.Response(sum='+s+')</span>');
 };
 document.getElementById('reset').onclick=function(){document.getElementById('vs').textContent='0';out.textContent='A new response starts empty: sum is 0 until the server sets it.'};
 noSep.onchange=draw;draw();

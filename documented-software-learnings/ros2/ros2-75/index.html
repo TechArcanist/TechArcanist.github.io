@@ -315,8 +315,8 @@
     ]
 )</code></pre>
 <figure class="img sz-l"><img src="/uploads/2026/11/image-125.png" alt="gazebo.launch.py with the gz_ros2_bridge node highlighted, carrying /clock and /imu"><figcaption>The bridge node in gazebo.launch.py, now with the /imu topic</figcaption></figure>
-<p>Each bridge argument has the same shape: <b>topic @ ROS 2 type [ Gazebo type</b>. As far as I know, the <code>[</code> means the messages flow one way only, from Gazebo to ROS 2, which is all a sensor needs. The <code>remappings</code> line renames the ROS 2 topic from <code>/imu</code> to <code>/imu/out</code>, so the readings arrive in ROS 2 on <code>/imu/out</code>. The bridge node must also stay in the list returned by <code>LaunchDescription</code>, as in the picture.</p>
-<div class="widget"><iframe allow="fullscreen" allowfullscreen src="/widgets/claude-simulate-imu-sensor-20261128-041450-imu-data-path.html?v=0dec55a3a1" title="The path of one IMU reading from Gazebo to ROS 2"></iframe></div>
+<p>Each bridge argument has the same shape: <b>topic @ ROS 2 type [ Gazebo type</b>. The <code>[</code> means the messages flow one way only, from Gazebo to ROS 2, which is all a sensor needs. The <code>remappings</code> line renames the ROS 2 topic from <code>/imu</code> to <code>/imu/out</code>, so the readings arrive in ROS 2 on <code>/imu/out</code>. The bridge node must also stay in the list returned by <code>LaunchDescription</code>, as in the picture.</p>
+<div class="widget"><iframe allow="fullscreen" allowfullscreen src="/widgets/claude-simulate-imu-sensor-20261128-041450-imu-data-path.html?v=ae46a92b83" title="The path of one IMU reading from Gazebo to ROS 2"></iframe></div>
 <h3 id="add-the-dependency-to-package-xml">Add the dependency to package.xml</h3>
 <p>The launch file now needs the <code>ros_gz_bridge</code> package, so tell ROS 2 about it. Open <code>package.xml</code> of the same package, <code>bumperbot_description</code>, and add this line next to the other <code>exec_depend</code> lines:</p>
 <pre class="code"><code>&lt;exec_depend&gt;ros_gz_bridge&lt;/exec_depend&gt;</code></pre>
@@ -391,7 +391,7 @@ linear_acceleration_covariance:
 <h3 id="what-the-numbers-say">What the numbers say</h3>
 <ul>
 <li><b>angular_velocity</b> is the gyroscope part, in radians per second. The robot stands still, so x, y and z are only tiny noise around 0.</li>
-<li><b>linear_acceleration</b> is the accelerometer part, in metres per second per second. z is about 9.8. As far as I know, this is gravity: a real accelerometer on a table feels the pull of the Earth on its up axis, and the simulated one does the same.</li>
+<li><b>linear_acceleration</b> is the accelerometer part, in metres per second per second. z is about 9.8. This is gravity: a real accelerometer on a table feels the pull of the Earth on its up axis, and the simulated one does the same.</li>
 <li>The <b>covariance</b> lists come from the noise settings. A covariance is the stddev multiplied by itself:</li>
 </ul>
 <div class="table-wrap"><table>

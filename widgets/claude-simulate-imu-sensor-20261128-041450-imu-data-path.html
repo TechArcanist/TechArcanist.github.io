@@ -39,7 +39,7 @@ code{font:12.5px ui-monospace,Consolas,monospace;color:#ffd24a}
 var BOX=[
  {id:'sen',x:12,y:70,w:150,t:'IMU sensor',s:'on imu_link, 100 Hz',d:'The <code>&lt;sensor type="imu"&gt;</code> block in bumperbot_gazebo.xacro, attached to <code>imu_link</code>. With the IMU system plugin loaded, Gazebo measures the angular velocity and the linear acceleration 100 times per second (one reading every 1 ÷ 100 = 0.01 s) and adds the gaussian noise.'},
  {id:'gz',x:190,y:70,w:140,t:'Gazebo topic',s:'imu, gz.msgs.IMU',d:'The readings go out on the Gazebo topic <code>imu</code> (the <code>&lt;topic&gt;</code> setting) as Gazebo messages of type <code>gz.msgs.IMU</code>. ROS 2 nodes cannot read Gazebo topics directly.'},
- {id:'br',x:358,y:70,w:150,t:'ros_gz_bridge',s:'parameter_bridge',d:'The bridge node in gazebo.launch.py. The argument <code>/imu@sensor_msgs/msg/Imu[gz.msgs.IMU</code> means: topic <code>/imu</code>, ROS 2 type <code>sensor_msgs/msg/Imu</code>, and (as far as I know) <code>[</code> for one way only, Gazebo to ROS 2. It turns each Gazebo message into a ROS 2 message.'},
+ {id:'br',x:358,y:70,w:150,t:'ros_gz_bridge',s:'parameter_bridge',d:'The bridge node in gazebo.launch.py. The argument <code>/imu@sensor_msgs/msg/Imu[gz.msgs.IMU</code> means: topic <code>/imu</code>, ROS 2 type <code>sensor_msgs/msg/Imu</code>, and <code>[</code> for one way only, Gazebo to ROS 2. It turns each Gazebo message into a ROS 2 message.'},
  {id:'ros',x:536,y:70,w:150,t:'ROS 2 topic',s:'/imu/out',d:'The remapping <code>(\'/imu\', \'/imu/out\')</code> renames the ROS 2 side of the bridge, so the messages of type <code>sensor_msgs/msg/Imu</code> arrive on <code>/imu/out</code>.'},
  {id:'echo',x:470,y:182,w:130,t:'ros2 topic echo',s:'prints each message',d:'<code>ros2 topic echo /imu/out</code> prints every message: angular_velocity, linear_acceleration and their covariances.'},
  {id:'pj',x:620,y:182,w:130,t:'PlotJuggler',s:'draws the z line',d:'PlotJuggler subscribes to <code>/imu/out</code> and draws any field over time, for example angular_velocity z.'}];
@@ -66,7 +66,7 @@ function draw(){var g='',r=reach(),i;
  if(brk('plug'))st='<br><span class="bad">Broken: without the IMU system plugin, Gazebo does not run the sensor, so no reading is ever made.</span>';
  else if(brk('arg'))st='<br><span class="bad">Broken: the readings stay inside Gazebo. Without the /imu argument the bridge does not carry them, so /imu/out never appears in ROS 2.</span>';
  else if(brk('remap'))st='<br><span class="warn">Half broken: the readings reach ROS 2, but on /imu, not on /imu/out. Echoing /imu/out shows nothing, echoing /imu works.</span>';
- else if(brk('dep'))st='<br><span class="warn">Still works here: ros_gz_bridge is already installed on this computer. As far as I know, the missing line shows up on another computer, where installing the dependencies from package.xml leaves ros_gz_bridge out and the launch fails.</span>';
+ else if(brk('dep'))st='<br><span class="warn">Still works here: ros_gz_bridge is already installed on this computer. The missing line shows up on another computer, where installing the dependencies from package.xml leaves ros_gz_bridge out and the launch fails.</span>';
  $('say').innerHTML='<b>'+b.t+'</b>: '+b.d+st;
  var tm='simulated terminal, wording approximate\n';
  if(r>=4)tm+='$ ros2 topic echo /imu/out\nangular_velocity:\n  z: 0.00053...   (a new message every 0.01 s)';

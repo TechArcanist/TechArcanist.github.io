@@ -204,10 +204,10 @@
 <tr><td>22, 23, 25, 26</td><td>spin keeps the node running until Ctrl+C, then shutdown; the guard starts main when the file is run as a program.</td></tr>
 </tbody></table></div>
 <p class="note">Line 10 (<code>global imu_pub</code> inside the callback) is optional: the callback only reads imu_pub, and Python finds a global name for reading without it. Line 16 is not optional: without it, line 20 would make a new local variable in main, the global would stay None, and the first IMU message would crash the node with <code>AttributeError: 'NoneType' object has no attribute 'publish'</code>.</p>
-<p class="note">The new frame name is the same as the child frame that the noisy odometry message carries, base_footprint_ekf (<a href="/documented-software-learnings/ros2/ros2-69/#two-nodes-one-fixed-frame" target="_blank" rel="noopener">chapter 69</a>). As far as I know, the frame the IMU sends before the change is the frame of its own link, imu_link.</p>
+<p class="note">The new frame name is the same as the child frame that the noisy odometry message carries, base_footprint_ekf (<a href="/documented-software-learnings/ros2/ros2-69/#two-nodes-one-fixed-frame" target="_blank" rel="noopener">chapter 69</a>).</p>
 <h3 id="code-visualizer">Code visualizer</h3>
 <p>Every line explained, a step-by-step trace of three IMU messages, a map, bugs to try (including the missing global and the wrong topic, which print no error or crash only later), five small labs and a live picture of one message before and after.</p>
-<div class="widget"><iframe allow="fullscreen" allowfullscreen src="/widgets/claude-ros2-80-20261128-155416-imu-republisher-visualizer.html?v=7f9115d347" title="IMU republisher: code visualizer"></iframe></div>
+<div class="widget"><iframe allow="fullscreen" allowfullscreen src="/widgets/claude-ros2-80-20261128-155416-imu-republisher-visualizer.html?v=719f02ed6f" title="IMU republisher: code visualizer"></iframe></div>
 </div>
 
 <div class="col"><h2 id="install-and-build">Install and build</h2>

@@ -59,7 +59,7 @@ function draw(){
   $('sv').innerHTML=g;
   var m;
   if(!L)m='<span class="bad">No listener:</span> the messages are still published (RViz sees them), but nothing writes them into <code>tf_buffer_</code>. Every lookup fails.';
-  else if(t<start)m='<span class="warn">The listener has not started yet.</span> When it starts, it still gets the static transform, because /tf_static keeps it for late subscribers (as far as I know, this is its transient local setting). Moving transforms sent before that are gone.';
+  else if(t<start)m='<span class="warn">The listener has not started yet.</span> When it starts, it still gets the static transform, because /tf_static keeps it for late subscribers (this is its transient local setting). Moving transforms sent before that are gone.';
   else if(!T)m='<span class="warn">No timer:</span> odom is never published, so only bumperbot_base → bumperbot_top can be answered.';
   else if(k===0)m='Before the first tick (0.1 s) only the static transform exists: asking about odom fails for a moment.';
   else m='<span class="ok">Both transforms are in the buffer.</span> The static one is stored once; the moving one arrives 10 times a second and the buffer keeps about the last 10 seconds of it.';
