@@ -137,13 +137,14 @@
       <li><a href="/documented-software-learnings/ros2/ros2-81/"><span class="mono">81</span>Sensor Fusion with Robot Localization</a></li>
       <li><a href="/documented-software-learnings/ros2/ros2-82/"><span class="mono">82</span>Configure the Development Environment</a></li>
       <li><a href="/documented-software-learnings/ros2/ros2_83/"><span class="mono">83</span>Installing ROS 2 on Raspberry Pi 5</a></li>
+      <li><a href="/documented-software-learnings/ros2/ros2_84/"><span class="mono">84</span>Build the Workspace on Raspberry Pi 5</a></li>
     </ol>
   </aside>
   <article class="rd-main">
     <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/documented-software-learnings/">Library</a><span>/</span><a href="/documented-software-learnings/ros2/">ROS 2</a><span>/</span><span>80</span></nav>
     <button class="btn btn-sm btn-line rd-tg" type="button" id="rd-tg">All chapters</button>
-<p class="sh-label mono"><span>80</span>Chapter 80 of 83</p>    <h1>IMU Republisher</h1>
-<div class="rd-prog" aria-hidden="true"><i style="width:96.4%"></i></div>    <div class="prose"><div class="col"><h2 id="introduction">Introduction</h2>
+<p class="sh-label mono"><span>80</span>Chapter 80 of 84</p>    <h1>IMU Republisher</h1>
+<div class="rd-prog" aria-hidden="true"><i style="width:95.2%"></i></div>    <div class="prose"><div class="col"><h2 id="introduction">Introduction</h2>
 <p>Chapter 79 explained the extended Kalman filter, and the next chapters use a ready-made one from the robot_localization package to improve the linear and the angular velocity of the robot with the wheel encoders and the IMU (<a href="/documented-software-learnings/ros2/ros2-79/#sd-s4x" target="_blank" rel="noopener">chapter 79, linearization and the EKF loop</a>). Before that filter can be set up, the IMU messages need one small change.</p>
 <p>This chapter writes a tiny node, <b>imu_republisher.py</b>. It receives every IMU message on <code>imu/out</code>, changes only the <b>frame ID</b> in its header to <code>base_footprint_ekf</code>, and publishes it again on a new topic, <code>imu_ekf</code>. The readings themselves are not touched. This is trivial, but it is needed for the configuration of robot_localization.</p>
 <h3 id="where-the-pieces-come-from">Where the pieces come from</h3>
