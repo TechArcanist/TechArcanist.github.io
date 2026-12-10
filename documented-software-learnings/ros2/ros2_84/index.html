@@ -157,12 +157,12 @@
 <figure class="img sz-l"><img src="/uploads/claude/ros2-84-20261207-151646/copy-src-to-pi.svg" alt="Diagram: the src folder on the laptop Desktop is copied with scp over Wi-Fi into bumperbot_ws on the Raspberry Pi, where it is built"><figcaption>Only the source code travels to the Pi. The Pi builds it there.</figcaption></figure>
 </div>
 <div class="col"><h2 id="log-in-to-the-raspberry-pi">Log in to the Raspberry Pi</h2>
-<p>Log in from the laptop (<a href="/documented-software-learnings/ros2/ros2-82/#log-in-over-ssh">log in over SSH</a>):</p>
+<p>Log in from the laptop with <a href="/documented-software-learnings/ros2/ros2-82/#log-in-over-ssh">SSH</a>:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">ssh techarcanist@techarcanist.local</span></code></pre></div>
 <p>The prompt reads <code>techarcanist@techarcanist:~$</code>. A command typed at this prompt runs on the Pi.</p>
 </div>
 <div class="col"><h2 id="step-1-make-the-workspace-folder">Step 1: Make the Workspace Folder</h2>
-<p>On the Pi, make an empty folder for the workspace. On the laptop it was made together with its <code>src</code> folder (<a href="/documented-software-learnings/ros2/ros2_e/#creating-the-workspace-structure">creating the workspace structure</a>). Here <code>src</code> is left out, because the copy in the next step brings it.</p>
+<p>On the Pi, make an empty folder for the workspace. On the laptop it was <a href="/documented-software-learnings/ros2/ros2_e/#creating-the-workspace-structure">made together with its <code>src</code> folder</a>. Here <code>src</code> is left out, because the copy in the next step brings it.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">mkdir bumperbot_ws</span></code></pre></div>
 <p class="caption">What you should see</p>
 <figure class="img sz-l"><img src="/uploads/2026/12/image-51.png" alt="Terminal on the Pi: mkdir bumperbot_ws, then a new prompt with no message" loading="lazy"><figcaption>No message means the folder was made.</figcaption></figure>
@@ -195,7 +195,7 @@
 <p>Stay in <code>bumperbot_ws</code> for every command that follows.</p>
 </div>
 <div class="col"><h2 id="step-3-set-up-rosdep">Step 3: Set Up rosdep</h2>
-<p>Each package lists what it needs in its <code>package.xml</code> file. <code>rosdep</code> is the tool that reads those lists and installs the missing things, so they do not have to be installed by hand one at a time. It came with the development tools (<a href="/documented-software-learnings/ros2/ros2_83/#step-4-install-development-tools">step 4 of the previous chapter</a>).</p>
+<p>Each package lists what it needs in its <code>package.xml</code> file. <code>rosdep</code> is the tool that reads those lists and installs the missing things, so they do not have to be installed by hand one at a time. It came with the development tools installed in the <a href="/documented-software-learnings/ros2/ros2_83/#step-4-install-development-tools">previous chapter</a>.</p>
 <p>First create its source list, the list of web addresses where rosdep looks up names. This is done once on a computer:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo rosdep init</span></code></pre></div>
 <p class="caption">What you should see</p>
@@ -221,14 +221,14 @@
 </div>
 <div class="col"><h2 id="step-5-install-pip-and-the-python-libraries">Step 5: Install pip and the Python Libraries</h2>
 <h3 id="pip">pip</h3>
-<p><code>pip</code> installs Python libraries (met before in <a href="/documented-software-learnings/ros2/ros2_c/#tf-transform-utilities-x">chapter 3</a>). Install it on the Pi:</p>
+<p><code>pip</code> installs Python libraries. It was used on the laptop in <a href="/documented-software-learnings/ros2/ros2_c/#tf-transform-utilities-x">chapter 3</a>. Install it on the Pi:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt-get install python3-pip</span></code></pre></div>
 <p class="caption">What you should see</p>
 <figure class="img sz-l"><img src="/uploads/2026/12/image-57.png" alt="Terminal: All required rosdeps installed successfully, then sudo apt-get install python3-pip installing python3-pip and python3-wheel" loading="lazy"><figcaption>The top line is the end of the rosdep step. Below it, apt installs python3-pip together with python3-wheel.</figcaption></figure>
 <h3 id="why-break-system-packages">Why --break-system-packages</h3>
 <p>On Ubuntu 24.04 the system's Python is marked as "externally managed": <code>apt</code> looks after its libraries, and <code>pip</code> refuses to install next to them with the error <code>externally-managed-environment</code>. The rule protects Ubuntu's own programs from a library version they do not expect. <code>--break-system-packages</code> tells <code>pip</code> to go ahead anyway, so it is used only on purpose, for a library that is really needed.</p>
 <h3 id="transforms3d">transforms3d</h3>
-<p><code>transforms3d</code> does the rotation and quaternion maths behind <code>tf_transformations</code>, which the BumperBot controllers import (<a href="/documented-software-learnings/ros2/ros2_c/#install-transforms3d">install transforms3d in chapter 3</a>).</p>
+<p><code>transforms3d</code> does the rotation and quaternion maths behind <code>tf_transformations</code>, which the BumperBot controllers import. The laptop got it in <a href="/documented-software-learnings/ros2/ros2_c/#install-transforms3d">chapter 3</a>.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">pip install transforms3d --break-system-packages</span></code></pre></div>
 <p class="caption">What you should see</p>
 <figure class="img"><img src="/uploads/2026/12/image-58.png" alt="Terminal: pip install transforms3d reports Requirement already satisfied, version 0.4.1 in /usr/lib/python3/dist-packages" loading="lazy"><figcaption>"Requirement already satisfied": version 0.4.1 is already on the Pi, so nothing new is installed.</figcaption></figure>
@@ -240,7 +240,7 @@
 <figure class="img sz-l"><img src="/uploads/2026/12/image-59.png" alt="Terminal: pip install pyserial reports Requirement already satisfied, version 3.5" loading="lazy"><figcaption>Version 3.5 is already there too.</figcaption></figure>
 </div>
 <div class="col"><h2 id="step-6-build-the-workspace">Step 6: Build the Workspace</h2>
-<p>Build every package in <code>src</code>, from inside <code>bumperbot_ws</code> (<a href="/documented-software-learnings/ros2/ros2_e/#initializing-the-workspace-with-colcon">building with colcon</a>):</p>
+<p>Build every package in <code>src</code> from inside <code>bumperbot_ws</code>, the same way as on the <a href="/documented-software-learnings/ros2/ros2_e/#initializing-the-workspace-with-colcon">laptop</a>:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">colcon build</span></code></pre></div>
 <p class="caption">What you should see</p>
 <figure class="img sz-l"><img src="/uploads/2026/12/image-60.png" alt="Terminal: colcon build starting and finishing six bumperbot packages, Summary: 6 packages finished in 30.5 seconds" loading="lazy"><figcaption>Six packages finished in 30.5 seconds.</figcaption></figure>

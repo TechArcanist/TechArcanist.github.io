@@ -156,14 +156,14 @@
 </ul>
 </div>
 <div class="col"><h2 id="log-in-to-the-raspberry-pi">Log in to the Raspberry Pi</h2>
-<p>The reboot at the end of the previous chapter closed the SSH connection. Log in again from the laptop with the same command (<a href="/documented-software-learnings/ros2/ros2-82/#log-in-over-ssh">log in over SSH</a>):</p>
+<p>The reboot at the end of the previous chapter closed the SSH connection. Log in again from the laptop with the <a href="/documented-software-learnings/ros2/ros2-82/#log-in-over-ssh">same SSH command</a>:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">ssh techarcanist@techarcanist.local</span></code></pre></div>
 <p class="caption">What you should see</p>
 <figure class="img sz-l"><img src="/uploads/2026/12/image-36.png" alt="Terminal: connection to techarcanist.local closed by remote host, then ssh again and the password prompt" loading="lazy"><figcaption>The old connection closed by the reboot, then the new login asking for the password.</figcaption></figure>
 <p>After the password, the prompt reads <code>techarcanist@techarcanist:~$</code>. Every command below runs on the Pi. <code>sudo</code> runs a command with administrator rights and asks for the same password.</p>
 </div>
 <div class="col"><h2 id="step-1-set-locale">Step 1: Set Locale</h2>
-<p>The locale is the language and character set the system uses. ROS 2 needs a UTF-8 locale (<a href="/documented-software-learnings/ros2/ros2_b/#step-1-set-locale">step 1 in chapter 2</a>).</p>
+<p>The locale is the language and character set the system uses. ROS 2 needs a UTF-8 locale. The laptop got the same setting in <a href="/documented-software-learnings/ros2/ros2_b/#step-1-set-locale">chapter 2</a>.</p>
 <p>Refresh the package list, then install the <code>locales</code> package, which holds the language definitions. <code>&amp;&amp;</code> runs the second command only if the first one succeeds.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt update <span class="tok-operator">&amp;&amp;</span> sudo apt install locales</span></code></pre></div>
 <p class="caption">What you should see</p>
@@ -182,7 +182,7 @@
 <figure class="img sz-l"><img src="/uploads/2026/12/image-40.png" alt="Terminal: export LANG=en_US.UTF-8 typed, with no message after it" loading="lazy"><figcaption>Again no message. Locale setup is complete.</figcaption></figure>
 </div>
 <div class="col"><h2 id="step-2-enable-required-repositories">Step 2: Enable Required Repositories</h2>
-<p>A repository is an online store of packages that <code>apt</code> downloads from. ROS 2 needs packages from the Ubuntu repository called Universe, which is maintained by the community (<a href="/documented-software-learnings/ros2/ros2_b/#step-2-enable-required-repositories">step 2 in chapter 2</a>).</p>
+<p>A repository is an online store of packages that <code>apt</code> downloads from. ROS 2 needs packages from Universe, the part of Ubuntu that the community looks after. This is the same step as in <a href="/documented-software-learnings/ros2/ros2_b/#step-2-enable-required-repositories">chapter 2</a>.</p>
 <p>First make sure the tool that manages repositories is installed. <code>software-properties-common</code> provides the <code>add-apt-repository</code> command:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt install software-properties-common</span></code></pre></div>
 <p class="caption">What you should see</p>
@@ -194,11 +194,11 @@
 <figure class="img sz-l"><img src="/uploads/2026/12/image-42.png" alt="Terminal: Adding component universe to all repositories, Press ENTER to continue, ENTER marked in red" loading="lazy"><figcaption>Press Enter when asked, then the package lists are read again.</figcaption></figure>
 </div>
 <div class="col"><h2 id="step-3-add-ros-2-apt-source">Step 3: Add ROS 2 APT Source</h2>
-<p>The ROS 2 packages are not in Ubuntu's own repositories. A small package called <code>ros2-apt-source</code> tells <code>apt</code> where the ROS 2 repository is and gives it the key to check the downloads (<a href="/documented-software-learnings/ros2/ros2_b/#step-3-add-ros-2-apt-source">step 3 in chapter 2</a>).</p>
+<p>The ROS 2 packages are not in Ubuntu's own repositories. A small package called <code>ros2-apt-source</code> tells <code>apt</code> where the ROS 2 repository is. It also gives <code>apt</code> the key to check the downloads, just like in <a href="/documented-software-learnings/ros2/ros2_b/#step-3-add-ros-2-apt-source">chapter 2</a>.</p>
 <h3 id="download-and-install-the-source-package">Download and install the source package</h3>
 <p>Paste these four commands one after the other. First install <code>curl</code>, a program that downloads from a web address. <code>-y</code> answers yes to the install question.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt update <span class="tok-operator">&amp;&amp;</span> sudo apt install curl -y</span></code></pre></div>
-<p>Next find the number of the newest <code>ros2-apt-source</code> release and keep it in a variable. The address ending in <code>releases/latest</code> forwards to the page of the newest release, <code>curl</code> prints the address it ends up at (<code>%{url_effective}</code>), and <code>awk</code> keeps the part after the last <code>/</code>, which is the version number.</p>
+<p>Next find the number of the newest <code>ros2-apt-source</code> release and keep it in a variable. The address ending in <code>releases/latest</code> always forwards to the newest release. <code>curl</code> follows it and prints the final address (<code>%{url_effective}</code>). <code>awk</code> keeps only the last part of that address, which is the version number.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln"><span class="tok-typeName">export</span> <span class="tok-variableName">ROS_APT_SOURCE_VERSION</span><span class="tok-operator">=</span><span class="tok-keyword">$(</span>curl -fsSL -o /dev/null -w <span class="tok-string">'%{url_effective}'</span> https://github.com/ros-infrastructure/ros-apt-source/releases/latest <span class="tok-punctuation">|</span> awk -F/ <span class="tok-string">'{print $NF}'</span><span class="tok-keyword">)</span></span></code></pre></div>
 <p>Download the package file for this version into <code>/tmp</code>. The part inside <code>$( )</code> reads the Ubuntu code name from <code>/etc/os-release</code>, which is <code>noble</code> on 24.04. With version 1.3.0 the file asked for is <code>ros2-apt-source_1.3.0.noble_all.deb</code>.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">curl -L -o /tmp/ros2-apt-source.deb <span class="tok-string">"</span><span class="tok-string">https://github.com/ros-infrastructure/ros-apt-source/releases/download/</span><span class="tok-string">${</span><span class="tok-variableName">ROS_APT_SOURCE_VERSION</span><span class="tok-string">}</span><span class="tok-string">/ros2-apt-source_</span><span class="tok-string">${</span><span class="tok-variableName">ROS_APT_SOURCE_VERSION</span><span class="tok-string">}</span><span class="tok-string">.</span><span class="tok-keyword">$(</span>. /etc/os-release <span class="tok-operator">&amp;&amp;</span> <span class="tok-typeName">echo</span> <span class="tok-string">${</span><span class="tok-variableName">UBUNTU_CODENAME</span><span class="tok-keyword">:-</span><span class="tok-string">${</span><span class="tok-variableName">VERSION_CODENAME</span><span class="tok-string">}</span><span class="tok-string">}</span><span class="tok-keyword">)</span><span class="tok-string">_all.deb</span><span class="tok-string">"</span></span></code></pre></div>
@@ -224,18 +224,18 @@
 <figure class="img sz-l"><img src="/uploads/2026/12/image-46.png" alt="Terminal: package lists downloading, including noble-updates, noble-backports and packages.ros.org" loading="lazy"><figcaption>The lists now include noble-updates, noble-backports and packages.ros.org, the ROS 2 repository.</figcaption></figure>
 </div>
 <div class="col"><h2 id="step-4-install-development-tools">Step 4: Install Development Tools</h2>
-<p><code>ros-dev-tools</code> is the set of tools for building ROS 2 packages, such as <code>colcon</code> (<a href="/documented-software-learnings/ros2/ros2_b/#step-4-install-development-tools">step 4 in chapter 2</a>). When <code>apt</code> asks whether to continue, type <code>Y</code> and press <strong>Enter</strong>.</p>
+<p><code>ros-dev-tools</code> is the set of tools for building ROS 2 packages, such as <code>colcon</code>. The laptop got them in <a href="/documented-software-learnings/ros2/ros2_b/#step-4-install-development-tools">chapter 2</a>. When <code>apt</code> asks whether to continue, type <code>Y</code> and press <strong>Enter</strong>.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt update <span class="tok-operator">&amp;&amp;</span> sudo apt install ros-dev-tools</span></code></pre></div>
 </div>
 <div class="col"><h2 id="step-5-install-ros-2-jazzy">Step 5: Install ROS 2 Jazzy</h2>
-<p>Refresh the package list, upgrade, then install (<a href="/documented-software-learnings/ros2/ros2_b/#step-5-install-ros-2-jazzy">step 5 in chapter 2</a>). The upgrade comes first because the ROS 2 packages are built on an up to date Ubuntu.</p>
+<p>Refresh the package list, upgrade, then install, as in <a href="/documented-software-learnings/ros2/ros2_b/#step-5-install-ros-2-jazzy">chapter 2</a>. The upgrade comes first because the ROS 2 packages are built on an up to date Ubuntu.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt update</span></code></pre></div>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt upgrade</span></code></pre></div>
 <p><code>ros-jazzy-desktop</code> is the full set: ROS 2 itself, RViz, the demos and the tutorials. It is a large download.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt install ros-jazzy-desktop</span></code></pre></div>
 </div>
 <div class="col"><h2 id="step-6-set-up-the-environment">Step 6: Set Up the Environment</h2>
-<p>ROS 2 is installed in <code>/opt/ros/jazzy</code>, and a terminal finds the <code>ros2</code> command only after loading the setup file from that folder. A line in <code>~/.bashrc</code> does this in every new terminal, because Bash runs that file when a terminal opens (<a href="/documented-software-learnings/ros2/ros2_b/#step-6-set-up-the-environment">step 6 in chapter 2</a>).</p>
+<p>ROS 2 is installed in <code>/opt/ros/jazzy</code>, and a terminal finds the <code>ros2</code> command only after loading the setup file from that folder. Bash runs <code>~/.bashrc</code> every time a terminal opens, so one line in that file loads ROS 2 in every new terminal. The laptop has the same line from <a href="/documented-software-learnings/ros2/ros2_b/#step-6-set-up-the-environment">chapter 2</a>.</p>
 <p>Open the file in the <code>nano</code> editor:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">nano ~/.bashrc</span></code></pre></div>
 <figure class="img sz-l"><img src="/uploads/2026/12/image-48.png" alt="Terminal: end of an apt install with deferred service restarts, then nano ~/.bashrc at the prompt" loading="lazy"><figcaption>The install has ended and the command is typed. The list of deferred service restarts above it is part of the normal apt output, not an error.</figcaption></figure>
@@ -250,7 +250,7 @@
 </ul>
 </div>
 <div class="col"><h2 id="step-7-verify-installation">Step 7: Verify Installation</h2>
-<p>The open terminal started before the line was added, so run the file once by hand (<a href="/documented-software-learnings/ros2/ros2_b/#step-7-verify-installation">step 7 in chapter 2</a>):</p>
+<p>The open terminal started before the line was added, so run the file once by hand, as in <a href="/documented-software-learnings/ros2/ros2_b/#step-7-verify-installation">chapter 2</a>:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln"><span class="tok-typeName">source</span> ~/.bashrc</span></code></pre></div>
 <p>Then ask the <code>ros2</code> command for its help text:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">ros2 --help</span></code></pre></div>

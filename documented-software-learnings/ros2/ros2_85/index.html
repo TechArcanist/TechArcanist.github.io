@@ -146,11 +146,11 @@
     <button class="btn btn-sm btn-line rd-tg" type="button" id="rd-tg">All chapters</button>
 <p class="sh-label mono"><span>85</span>Chapter 85 of 85 · 5 min read</p>    <h1>Arduino IDE on Ubuntu</h1>
 <div class="rd-prog" aria-hidden="true"><i style="width:100.0%"></i></div>    <div class="prose"><div class="col"><h2 id="introduction">Introduction</h2>
-<p>The <a href="/documented-software-learnings/ros2/ros2_84/">previous chapter</a> built the BumperBot workspace on the Raspberry Pi 5. This chapter is on the Ubuntu laptop, not on the Pi. It installs the Arduino IDE there, so firmware can be tested from the same computer that runs ROS 2. <a href="/documented-software-learnings/ros2/ros2-82/#arduino-ide-on-the-laptop">Chapter 82</a> had the Arduino IDE on the laptop under Windows; now Ubuntu gets it too.</p>
+<p>The <a href="/documented-software-learnings/ros2/ros2_84/">previous chapter</a> built the BumperBot workspace on the Raspberry Pi 5. This chapter is on the Ubuntu laptop, not on the Pi. It installs the Arduino IDE there, so firmware can be tested from the same computer that runs ROS 2. <a href="/documented-software-learnings/ros2/ros2-82/#arduino-ide-on-the-laptop">Chapter 82</a> used the Arduino IDE on Windows. Now Ubuntu gets it too.</p>
 <p><strong>Firmware</strong> is the program that runs on the microcontroller board itself, here an Arduino.</p>
 <h3 id="what-is-needed">What is needed</h3>
 <ul>
-<li>The laptop with Ubuntu 24.04 and ROS 2 Jazzy (<a href="/documented-software-learnings/ros2/ros2_b/">chapter 2</a>).</li>
+<li>The laptop with Ubuntu 24.04 and ROS 2 Jazzy, set up in <a href="/documented-software-learnings/ros2/ros2_b/">chapter 2</a>.</li>
 <li>An internet connection, and the password for <code>sudo</code>.</li>
 </ul>
 </div>
@@ -171,8 +171,8 @@
 <p>The file name holds the version number. For a different version, type the name of the file that was downloaded.</p>
 </div>
 <div class="col"><h2 id="step-3-install-fuse-2">Step 3: Install FUSE 2</h2>
-<p>When an AppImage starts, it opens its own file like a small disk and runs the program from inside it. The part of Linux that does this is called <strong>FUSE</strong>. The Arduino IDE AppImage uses FUSE version 2, so its library <code>libfuse2</code> is installed. It sits next to the FUSE 3 that Ubuntu already has; nothing is replaced or downgraded (<a href="https://docs.appimage.org/user-guide/troubleshooting/fuse.html" target="_blank" rel="noopener">AppImage notes on FUSE</a>).</p>
-<p>The library is in the Universe repository (<a href="/documented-software-learnings/ros2/ros2_83/#step-2-enable-required-repositories">met before</a>), so make sure Universe is on:</p>
+<p>When an AppImage starts, it opens its own file like a small disk and runs the program from inside it. The part of Linux that does this is called <strong>FUSE</strong>. The Arduino IDE AppImage uses FUSE version 2, so its library <code>libfuse2</code> is installed. It sits next to the FUSE 3 that Ubuntu already has. Nothing is replaced or downgraded. The <a href="https://docs.appimage.org/user-guide/troubleshooting/fuse.html" target="_blank" rel="noopener">AppImage documentation</a> explains this.</p>
+<p>The library is in Universe, which was turned on in <a href="/documented-software-learnings/ros2/ros2_83/#step-2-enable-required-repositories">chapter 83</a>. Make sure it is on here too:</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo add-apt-repository universe</span></code></pre></div>
 <p>It stops and waits: press <strong>Enter</strong> to continue.</p>
 <p class="caption">What you should see</p>
@@ -211,7 +211,7 @@
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo usermod -aG dialout,plugdev <span class="tok-variableName">$USER</span></span></code></pre></div>
 <p><code>usermod</code> changes a user account. <code>-G</code> names the groups, and <code>-a</code> adds them to the groups the user already has. <code>$USER</code> is filled in by the terminal with the name of the logged-in user. The command prints nothing. A new group counts from the next login, so log out and in again before relying on it.</p>
 <h3 id="remove-brltty">Remove brltty</h3>
-<p><code>brltty</code> is a program for braille displays. It has taken over USB-to-serial chips used on some microcontroller boards, so that the board's port disappeared (<a href="https://bugs.launchpad.net/ubuntu/+source/brltty/+bug/1958224" target="_blank" rel="noopener">Ubuntu bug report</a>). Removing it takes that out of the way. A computer that uses a braille display needs to keep it.</p>
+<p><code>brltty</code> is a program for braille displays. On some computers it grabbed the USB-to-serial chip of a microcontroller board, and the board's port disappeared. This is a known <a href="https://bugs.launchpad.net/ubuntu/+source/brltty/+bug/1958224" target="_blank" rel="noopener">Ubuntu bug</a>. Removing brltty keeps the port free. A computer that uses a braille display needs to keep it.</p>
 <div class="codeblock" data-lang="Bash"><pre class="code"><code><span class="ln">sudo apt remove brltty</span></code></pre></div>
 <p>When asked whether to continue, type <code>y</code> and press <strong>Enter</strong>.</p>
 <p class="caption">What you should see</p>
